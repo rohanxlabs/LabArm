@@ -18,7 +18,7 @@
 
 ## 3. Workspace
 
-**Reach**: ~855 mm from base  
+**Reach**: ~855 mm from base
 **Reachability**: To be verified in Phase 1 against rack positions
 
 **Workspace Verification Required**:
@@ -33,15 +33,27 @@ Use Menagerie defaults unless modification justified
 
 ## 5. Control Configuration
 
-**Control Mode**: Torque control with PD gains
+**Control Mode**: Position control via MuJoCo general actuators
 
-**PD Gains** (TUNABLE — to be tuned in Phase 3):
-- kp: TBD per joint
-- kd: TBD per joint
+**Actuator Type**:
+- MuJoCo general actuators (dyntype=0, gaintype=0, biastype=1)
+- Perform internal position tracking with gain/bias
+- Not external PD torque control
+
+**Control Pipeline**:
+1. Mink IK solver outputs joint velocities (7,) satisfying Cartesian constraints
+2. Velocities integrated to position targets: `q_target = q_current + v_mink * dt`
+3. Position targets written to `data.ctrl[:7]`
+4. Actuators track position targets internally
+
+**Actuator Parameters** (from Menagerie, TUNABLE if justified):
+- Gain values: TBD (inspect model in Phase 1)
+- Bias values: TBD (inspect model in Phase 1)
+- Control ranges: Match joint limits
 
 **Actuator Limits**:
 - Use Menagerie defaults initially
-- Validate against realistic torque limits
+- Validate against realistic performance
 
 ## 6. Modifications from Menagerie
 

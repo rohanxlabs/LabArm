@@ -44,9 +44,11 @@ Develop a complete physics-based healthcare laboratory sample-handling and sorti
 | MuJoCo | 4.2.0 | Physics simulation engine |
 | MuJoCo Menagerie | 2026.12.10 | Franka Panda model source |
 | Mink | 1.5.0 | Differential inverse kinematics |
-| quadprog | ≥0.1.12 | QP solver backend for Mink |
-| NumPy | ≥1.26.0, <2.0 | Numerical operations |
-| SciPy | ≥1.11.0, <2.0 | Spatial transformations |
+| DAQP | ≥0.5.1 | QP solver backend (preferred) |
+| quadprog | ≥0.1.12 | QP solver backend (fallback) |
+| NumPy | 1.26.4 | Numerical operations (locked) |
+| SciPy | 1.17.1 | Spatial transformations (locked) |
+| Pydantic | ≥2.0, <3.0 | Configuration validation |
 | PyYAML | ≥6.0.1 | Configuration file parsing |
 | Pytest | ≥8.0.0 | Testing framework |
 
@@ -68,6 +70,17 @@ Develop a complete physics-based healthcare laboratory sample-handling and sorti
 - Joint 1-7: Revolute joints (arm)
 - Joint 8-9: Prismatic joints (gripper fingers)
 
+**Actuators**:
+- Actuator 1-7: Position control with internal gain/bias (arm joints)
+- Actuator 8: Position control (gripper, shared between fingers via tendon)
+- Type: MuJoCo general actuators (dyntype=0, gaintype=0, biastype=1)
+
+**Control Architecture**:
+- Mink IK solver outputs joint velocities satisfying Cartesian constraints
+- Velocities integrated to position targets: `q_target = q_current + v_mink * dt`
+- Position targets sent to actuators, which perform internal position tracking
+- Gripper actuator directly commanded with desired finger separation
+
 **Workspace**:
 - Reach: ~855 mm from base
 - Payload: 3 kg (not critical for empty tubes)
@@ -75,7 +88,7 @@ Develop a complete physics-based healthcare laboratory sample-handling and sorti
 **Modifications**:
 - Replace standard Panda hand with custom V-groove gripper
 - Preserve original arm structure and actuators
-- Maintain finger synchronization constraints
+- Maintain finger synchronization constraints (via original tendon)
 
 ### 4.2 Custom V-Groove Gripper
 
@@ -103,7 +116,7 @@ Develop a complete physics-based healthcare laboratory sample-handling and sorti
 
 ### 5.1 BD Vacutainer 13×75mm Tubes
 
-**Reference Dimensions** (VERIFIED from BD specification):
+**Provisional Reference Dimensions** (assumptions; specific catalog number and manufacturer datasheet verification pending):
 - Body outer diameter: 13.0 mm
 - Body length: 75.0 mm
 - Cap outer diameter: 16.5 mm
@@ -130,6 +143,7 @@ Develop a complete physics-based healthcare laboratory sample-handling and sorti
 
 **Modeling**:
 - Cap and body form single rigid body (Version 1)
+- Two collision geoms on one body: cylinder (body), cylinder/capsule (cap)
 - Visual geometry distinguishes cap and body
 - Collision geometry uses simplified cylinders
 - Each tube is independent dynamic object
@@ -158,8 +172,9 @@ Develop a complete physics-based healthcare laboratory sample-handling and sorti
 
 **Hole Diameter**:
 - Tube body diameter: 13.0 mm
-- Minimum clearance: 0.5 mm radial (TUNABLE)
+- Minimum clearance: 0.5 mm radial (TUNABLE, requires Phase 1 validation)
 - Hole diameter: 14.0 mm (DERIVED)
+- **Tolerance Note**: Combined tolerance budget (gripper positioning, tube straightness, angular misalignment) must be verified in Phase 1 to confirm 0.5mm clearance suffices for blind insertion over 40mm depth.
 
 **Hole Depth**:
 - Insertion depth: 40 mm (tube supported, cap visible) (TUNABLE)
@@ -267,13 +282,14 @@ Develop a complete physics-based healthcare laboratory sample-handling and sorti
 ### 9.1 Control Hierarchy
 
 **Level 1: Joint Control**
-- PD controllers for each joint
-- Torque commands to actuators
+- Position control via MuJoCo general actuators
+- Actuators perform internal position tracking with gain/bias
 - Operates at simulation timestep frequency
 
 **Level 2: Kinematic Control**
 - Differential inverse kinematics (Mink)
 - Cartesian velocity commands → joint velocities
+- Velocity integration to position targets
 - Trajectory execution with waypoint interpolation
 
 **Level 3: Manipulation Primitives**
@@ -410,12 +426,15 @@ Develop a complete physics-based healthcare laboratory sample-handling and sorti
 **Timestep**: 0.002 seconds (500 Hz) (TUNABLE)
 
 **Solver**:
-- Integrator: Implicit Euler (MuJoCo default)
+- Integrator: Implicit (configured choice, MuJoCo default is Euler)
 - Iterations: 50 (TUNABLE)
 - Tolerance: 1e-6 (TUNABLE)
 
 **Contact Model**:
-- Soft contacts with Pyramidal friction cone
+- Soft contacts with pyramidal friction cone
+- Friction parameters: sliding, torsional, and rolling coefficients; sliding friction applies along both tangent directions for condim=3
+- Contact compliance: solimp/solref control contact penetration and damping
+- Static friction emerges from solver convergence, not separate parameter
 - Contact pair generation: Dynamic
 - Condim: 3 (friction in both tangent directions)
 

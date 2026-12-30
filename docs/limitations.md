@@ -22,11 +22,12 @@
 ### 1.2 Idealized Physics
 
 **Limitations**:
-- MuJoCo contact model is approximation of real contact dynamics
+- MuJoCo contact model uses a pyramidal friction cone with sliding, torsional, and rolling coefficients, plus contact compliance (solimp, solref)
+- Static friction emerges from solver convergence, not a separate parameter
 - No material deformation beyond contact solver compliance
 - No temperature effects
 - No adhesion or surface tension
-- Friction coefficients are constant (no stick-slip dynamics variation)
+- Friction coefficients are constant (no velocity-dependent or pressure-dependent variation)
 
 **Future Work**: More sophisticated contact models, deformable body simulation
 

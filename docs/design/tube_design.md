@@ -5,16 +5,18 @@
 **Product**: BD Vacutainer blood collection tube, 13×75mm  
 **Catalog Number**: TBD (identify specific variant)
 
-## 2. Verified Dimensions
+## 2. Provisional Reference Dimensions
 
-Based on BD product specifications:
+The values below are assumptions for a generic BD Vacutainer 13×75 mm class tube. The exact catalog number and manufacturer datasheet have not been identified, so these dimensions are not yet verified for a specific product.
+
+Provisional simulation reference values (manufacturer datasheet traceability pending):
 
 | Parameter | Value | Unit | Provenance |
 |-----------|-------|------|------------|
-| Body outer diameter | 13.0 | mm | VERIFIED (BD spec) |
-| Body length | 75.0 | mm | VERIFIED (BD spec) |
-| Cap outer diameter | 16.5 | mm | VERIFIED (BD spec) |
-| Overall capped length | 81.0 | mm | VERIFIED (BD spec) |
+| Body outer diameter | 13.0 | mm | ASSUMED (datasheet traceability pending) |
+| Body length | 75.0 | mm | ASSUMED (datasheet traceability pending) |
+| Cap outer diameter | 16.5 | mm | ASSUMED (datasheet traceability pending) |
+| Overall capped length | 81.0 | mm | ASSUMED (datasheet traceability pending) |
 | Cap height | 6.0 | mm | DERIVED (81 - 75) |
 
 ## 3. Physical Properties (ASSUMED)
@@ -33,12 +35,11 @@ Based on BD product specifications:
 
 | Parameter | Value | Provenance |
 |-----------|-------|------------|
-| Static friction (plastic-plastic) | 0.6 | ASSUMED |
-| Dynamic friction | 0.4 | ASSUMED |
-| Rolling friction | 0.001 | ASSUMED |
-| Restitution | 0.3 | ASSUMED |
-| Contact stiffness | TBD | TUNABLE (MuJoCo solver) |
-| Contact damping | TBD | TUNABLE (MuJoCo solver) |
+| Sliding friction (plastic-plastic) | 0.6 | ASSUMED |
+| Torsional friction | 0.005 | ASSUMED |
+| Rolling friction | 0.0001 | ASSUMED |
+| Contact impedance (`solimp`) | `[0.9, 0.95, 0.001, 0.5, 2.0]` | TUNABLE |
+| Contact reference (`solref`) | `[0.02, 1.0]` | TUNABLE |
 
 ## 5. Tube Categories (Simulated)
 
@@ -68,8 +69,11 @@ Based on BD product specifications:
 - Cap color distinguishes categories
 
 **Collision Geometry**:
-- Simplified cylinders or capsules
-- May use single capsule for entire tube
+- Two collision geoms attached to single rigid body:
+  - Geom 1: Cylinder (body, 13mm diameter, 75mm length)
+  - Geom 2: Cylinder or capsule (cap, 16.5mm diameter, 6mm height)
+- Both geoms share the rigid body's mass and inertia
+- Simplified compared to visual geometry
 - Balance accuracy vs. computational cost
 
 ### 6.3 Inertia Computation

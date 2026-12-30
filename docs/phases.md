@@ -296,7 +296,7 @@ Implement forward/inverse kinematics, integrate Mink differential IK solver, dev
 - [ ] Implement Panda-specific configuration and utilities
 - [ ] Integrate Mink for differential IK
 - [ ] Implement forward kinematics queries
-- [ ] Implement IK solver with QP backend (quadprog)
+- [ ] Implement IK solver with configured DAQP QP backend (quadprog fallback)
 - [ ] Develop PD joint controller
 - [ ] Implement trajectory generation (minimum jerk, linear interpolation)
 - [ ] Create robot state query utilities

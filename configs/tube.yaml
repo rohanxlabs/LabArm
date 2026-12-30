@@ -4,41 +4,41 @@
 tube:
   # Tube model type
   model_type: "rigid_body"  # Version 1: cap and body as single rigid body
-  
+
   # Reference product
   product_name: "BD Vacutainer 13×75mm"
   catalog_number: "TBD"  # (Identify specific variant)
 
 dimensions:
-  # Verified dimensions from BD specifications
-  
+  # Provisional reference dimensions; exact catalog/datasheet verification is pending.
+
   # Tube body
-  body_diameter: 0.013  # m (VERIFIED - BD specification)
-  body_length: 0.075  # m (VERIFIED - BD specification)
+  body_diameter: 0.013  # m (ASSUMED - catalog/datasheet traceability pending)
+  body_length: 0.075  # m (ASSUMED - catalog/datasheet traceability pending)
   body_wall_thickness: 0.001  # m (ASSUMED)
-  
+
   # Cap
-  cap_diameter: 0.0165  # m (VERIFIED - BD specification)
+  cap_diameter: 0.0165  # m (ASSUMED - catalog/datasheet traceability pending)
   cap_height: 0.006  # m (DERIVED: 0.081 - 0.075)
-  
+
   # Overall
-  total_length: 0.081  # m (VERIFIED - BD specification)
+  total_length: 0.081  # m (ASSUMED - catalog/datasheet traceability pending)
 
 physical_properties:
   # Mass and inertia (ASSUMED - empty tube)
-  
+
   # Total mass (tube body + cap, empty)
   mass: 0.008  # kg (ASSUMED - 8 grams typical for empty tube)
-  
+
   # Center of mass offset from geometric center
   # [x, y, z] in body frame (z along tube axis)
   com_offset: [0.0, 0.0, 0.0]  # m (ASSUMED - symmetric)
-  
+
   # Moment of inertia
   # Computed from cylindrical model (DERIVED)
   # Actual computation in tube_builder.py using cylinder formula
   inertia_model: "solid_cylinder"
-  
+
   # Material density (DERIVED from mass and geometry)
   # Computed in tube_builder.py
   density: null  # kg/m³ (DERIVED - computed from mass/volume)
@@ -49,75 +49,96 @@ materials:
     name: "polypropylene"  # (ASSUMED)
     color: [0.95, 0.95, 0.95, 0.8]  # RGBA (white/clear, semi-transparent)
     shininess: 0.5
-  
+
   # Cap material (varies by category)
   cap_material:
     name: "rubber_elastomer"  # (ASSUMED)
     shininess: 0.3
     # Color set per category below
 
+visual:
+  # Visual geometry for rendering
+  # Number of segments for smooth cylinder rendering
+  segments: 32  # (Higher = smoother)
+
+  # Visual geometry matches collision: separate body and cap cylinders
+  body_visual:
+    type: "cylinder"
+    segments: 32
+
+  cap_visual:
+    type: "cylinder"
+    segments: 16
+
 contact_properties:
-  # Tube-gripper contact (ASSUMED)
+  # MuJoCo friction pyramid and contact impedance parameters
+
+  # Tube-gripper contact (ASSUMED - plastic-elastomer)
   gripper:
-    friction_static: 0.6  # (ASSUMED - plastic-elastomer)
-    friction_dynamic: 0.4  # (ASSUMED)
-    friction_rolling: 0.001  # (ASSUMED)
-    restitution: 0.3  # (ASSUMED)
-  
-  # Tube-rack contact (ASSUMED)
+    friction_slide: 0.6  # (ASSUMED)
+    friction_torsion: 0.005  # (ASSUMED)
+    friction_roll: 0.0001  # (ASSUMED)
+    solimp: [0.9, 0.95, 0.001, 0.5, 2.0]
+    solref: [0.02, 1.0]
+
+  # Tube-rack contact (ASSUMED - plastic-plastic)
   rack:
-    friction_static: 0.6  # (ASSUMED - plastic-plastic)
-    friction_dynamic: 0.4  # (ASSUMED)
-    friction_rolling: 0.001  # (ASSUMED)
-    restitution: 0.2  # (ASSUMED)
-  
-  # Tube-table contact (ASSUMED)
+    friction_slide: 0.6  # (ASSUMED)
+    friction_torsion: 0.005  # (ASSUMED)
+    friction_roll: 0.0001  # (ASSUMED)
+    solimp: [0.9, 0.95, 0.001, 0.5, 2.0]
+    solref: [0.02, 1.0]
+
+  # Tube-table contact (ASSUMED - plastic-laminate)
   table:
-    friction_static: 0.4  # (ASSUMED - plastic-laminate)
-    friction_dynamic: 0.3  # (ASSUMED)
-    friction_rolling: 0.001  # (ASSUMED)
-    restitution: 0.3  # (ASSUMED)
-  
-  # Contact stiffness and damping (TUNABLE)
-  contact_stiffness: 1000.0  # N/m (TUNABLE)
-  contact_damping: 100.0  # N⋅s/m (TUNABLE)
+    friction_slide: 0.4  # (ASSUMED)
+    friction_torsion: 0.004  # (ASSUMED)
+    friction_roll: 0.0001  # (ASSUMED)
+    solimp: [0.9, 0.95, 0.001, 0.5, 2.0]
+    solref: [0.02, 1.0]
 
 categories:
   # Tube categories (simulated)
   # Cap colors distinguish categories
-  
+
   LAVENDER:
     name: "EDTA"
     description: "Lavender cap - EDTA anticoagulant"
     cap_color: [0.6, 0.4, 0.8, 1.0]  # RGBA (lavender/purple)
-    
+
   LIGHT_BLUE:
     name: "Citrate"
     description: "Light blue cap - Sodium citrate"
     cap_color: [0.4, 0.7, 0.9, 1.0]  # RGBA (light blue)
-    
+
   RED:
     name: "Serum"
     description: "Red cap - No additive (serum)"
     cap_color: [0.8, 0.1, 0.1, 1.0]  # RGBA (red)
-    
+
   GREEN:
     name: "Heparin"
     description: "Green cap - Lithium heparin"
     cap_color: [0.2, 0.7, 0.2, 1.0]  # RGBA (green)
 
-geometry:
-  # Collision geometry simplification
-  
-  # Collision geometry type
-  # Options: "capsule", "cylinder", "mesh"
-  collision_type: "capsule"  # (Simplest, good for cylindrical objects)
-  
-  # Number of visual segments (for smooth cylinder rendering)
-  visual_segments: 32  # (Higher = smoother)
-  
-  # Mesh resolution (if using mesh collision)
-  mesh_resolution: "medium"
+collision:
+  # Collision geometry structure
+  # Tube body has TWO collision geoms on ONE rigid body:
+  #   - Geom 1: Body cylinder (13mm diameter, 75mm length)
+  #   - Geom 2: Cap cylinder (16.5mm diameter, 6mm height)
+  # Both geoms share the rigid body's mass and inertia
+
+  # Body collision geom
+  body_geom:
+    type: "cylinder"
+    diameter: 0.013  # m (body diameter)
+    length: 0.075  # m (body length)
+
+  # Cap collision geom
+  cap_geom:
+    type: "cylinder"
+    diameter: 0.0165  # m (cap diameter)
+    height: 0.006  # m (cap height)
 
 # Tube count for sorting task
 tube_count: 8  # (Fills 2×4 input rack)
@@ -131,7 +152,7 @@ category_distribution:
   GREEN: 2
 
 # Provenance Summary:
-# - Body diameter, length, cap diameter, total length: VERIFIED (BD spec)
+# - Body diameter, length, cap diameter, total length: ASSUMED (manufacturer datasheet traceability pending)
 # - Cap height: DERIVED (total - body length)
 # - Mass: ASSUMED (typical empty tube, requires validation)
 # - Inertia: DERIVED (computed from cylindrical model)

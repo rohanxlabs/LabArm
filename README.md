@@ -32,9 +32,11 @@ The simulation handles capped BD Vacutainer 13×75mm blood collection tubes as i
 - **MuJoCo**: 4.2.0 (physics simulation)
 - **MuJoCo Menagerie**: 2026.12.10 (Franka Panda model)
 - **Mink**: 1.5.0 (differential inverse kinematics)
-- **quadprog**: QP solver backend for Mink
-- **NumPy**: Numerical operations
-- **SciPy**: Spatial transformations
+- **DAQP**: QP solver backend (preferred)
+- **quadprog**: QP solver backend (fallback)
+- **NumPy**: 1.26.4 (locked for reproducibility)
+- **SciPy**: 1.17.1 (locked for reproducibility)
+- **Pydantic**: 2.x (configuration validation)
 - **PyYAML**: Configuration management
 - **Pytest**: Testing framework
 
@@ -52,18 +54,11 @@ The simulation handles capped BD Vacutainer 13×75mm blood collection tubes as i
 git clone <repository-url>
 cd LabArm
 
-# Create virtual environment
-python -m venv .venv
-.venv\Scripts\activate
-
 # Install uv package manager
 pip install uv
 
-# Install project dependencies
-uv pip install -e .
-
-# Install development dependencies
-uv pip install -e ".[dev]"
+# Create/sync the project environment from the lockfile, including dev tools
+uv sync --locked --extra dev
 ```
 
 ### Verify Installation
@@ -80,7 +75,7 @@ Expected output: `MuJoCo: 4.2.0`
 LabArm/
 ├── configs/          # Configuration files (YAML)
 ├── docs/             # Documentation and design specifications
-├── src/tubesim/      # Main Python package (implemented in Phase 1+)
+├── src/tubesim/      # Main Python package
 ├── scripts/          # Utility scripts (implemented in Phase 1+)
 ├── tests/            # Test suite (implemented in Phase 1+)
 ├── assets/           # Meshes, textures, materials (created in Phase 1+)
@@ -111,6 +106,7 @@ See `docs/phases.md` for complete roadmap details.
 - **[Software Interfaces](docs/interfaces.md)**: Component contracts and APIs
 - **[Design Documents](docs/design/)**: Detailed subsystem designs
 - **[Progress Tracking](docs/progress.md)**: Phase completion status
+- **[Unresolved Issues](docs/UNRESOLVED_ISSUES.md)**: Provisional values and future-phase validation work
 - **[Limitations](docs/limitations.md)**: Known simplifications and future work
 
 ## Configuration
@@ -133,8 +129,15 @@ All simulation parameters are defined in YAML configuration files under `configs
 - **MuJoCo**: 4.2.0
 - **MuJoCo Menagerie**: 2026.12.10
 - **Mink**: 1.5.0
-- **NumPy**: 1.26.4
-- **SciPy**: 1.11.4
+- **DAQP**: 0.12.1
+- **quadprog**: 0.1.14
+- **NumPy**: 1.26.4 (exact pin)
+- **SciPy**: 1.17.1 (exact pin)
+- **Pydantic**: 2.14.4 (locked)
+- **PyYAML**: 6.0.5
+- **Pytest**: 9.2.0 (development extra)
+
+All dependencies are pinned in `uv.lock` for reproducibility.
 
 Linux and macOS compatibility has not been verified.
 
@@ -157,7 +160,7 @@ python scripts/render_results.py --log outputs/logs/episode_001.json
 ## Testing
 
 ```bash
-# Run all tests
+# Run all tests (after `uv sync --locked --extra dev`)
 pytest
 
 # Run specific test module

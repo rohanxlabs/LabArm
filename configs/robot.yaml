@@ -14,15 +14,18 @@ robot:
   arm_dof: 7
 
 control:
-  # PD controller gains for each joint (TUNABLE - Phase 3)
-  # Format: [joint1, joint2, ..., joint7]
-  # Units: kp in N⋅m/rad, kd in N⋅m⋅s/rad
+  # Position control via MuJoCo general actuators
+  # Actuators use internal gain/bias for position tracking
+  # (dyntype=0, gaintype=0, biastype=1 in Menagerie model)
   
-  # Proportional gains (TUNABLE)
-  kp: [100.0, 100.0, 100.0, 100.0, 50.0, 50.0, 50.0]  # N⋅m/rad (TUNABLE)
+  # Velocity integration timestep for Mink output
+  velocity_integration_dt: 0.002  # s (matches simulation timestep)
   
-  # Derivative gains (TUNABLE)
-  kd: [10.0, 10.0, 10.0, 10.0, 5.0, 5.0, 5.0]  # N⋅m⋅s/rad (TUNABLE)
+  # Actuator gain/bias parameters (VERIFY Phase 2 from Menagerie model)
+  # These are the internal actuator parameters, not external PD gains
+  # Format: [actuator1, ..., actuator7]
+  actuator_gains: []  # (VERIFY Phase 2 - inspect Menagerie model)
+  actuator_biases: []  # (VERIFY Phase 2 - inspect Menagerie model)
   
   # Maximum joint torques [joint1, ..., joint7]
   # Use Menagerie defaults unless modification justified
@@ -65,8 +68,8 @@ inverse_kinematics:
   step_size: 0.1  # (TUNABLE)
   
   # QP solver backend
-  # Options: "quadprog", "cvxopt", "osqp"
-  qp_solver: "quadprog"  # (DEPENDENCY - must be installed)
+  # Options: "daqp" (preferred, fast), "quadprog" (fallback)
+  qp_solver: "daqp"  # (DEPENDENCY - pip-installable)
   
   # Joint limit buffer (stay this far from limits)
   joint_limit_buffer: 0.1  # rad (TUNABLE)
@@ -90,6 +93,8 @@ trajectory:
 # Provenance Summary:
 # - Panda reach: VERIFIED (manufacturer spec)
 # - Joint limits, torques, velocities: VERIFY Phase 2 (from Menagerie model)
-# - Control gains: TUNABLE (requires empirical tuning in Phase 3)
+# - Actuator control: Position control via general actuators (dyntype=0, gaintype=0, biastype=1)
+# - Mink IK: Outputs joint velocities, integrated to position targets
+# - QP solver: DAQP configured as preferred backend; quadprog available as fallback
 # - IK and trajectory parameters: TUNABLE (requires empirical tuning)
 # - home_position: VERIFY Phase 2 (must be valid Panda configuration)

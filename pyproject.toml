@@ -13,10 +13,12 @@ dependencies = [
     "mujoco==4.2.0",
     "mujoco-menagerie==2026.12.10",
     "mink==1.5.0",
-    "quadprog>=0.1.12",
-    "numpy>=1.26.0,<2.0",
-    "scipy>=1.11.0,<2.0",
+    "daqp>=0.5.1",        # QP solver backend (preferred, fast convergence)
+    "quadprog>=0.1.12",   # QP solver backend (fallback)
+    "numpy==1.26.4",
+    "scipy==1.17.1",
     "pyyaml>=6.0.1",
+    "pydantic>=2.0,<3.0",
 ]
 
 [project.optional-dependencies]
@@ -28,14 +30,12 @@ dev = [
 requires = ["hatchling"]
 build-backend = "hatchling.build"
 
+[tool.hatch.build.targets.wheel]
+packages = ["src/tubesim"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 python_files = ["test_*.py"]
 python_classes = ["Test*"]
 python_functions = ["test_*"]
 addopts = "-v --tb=short"
-
-[tool.uv]
-dev-dependencies = [
-    "pytest>=8.0.0",
-]

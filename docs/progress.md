@@ -40,8 +40,8 @@ None. Phase 0 executed as designed.
 
 1. **Dependency Management**: PEP 621 + uv instead of Poetry for standards compliance
 2. **Viewer**: Use built-in `mujoco.viewer` instead of separate package
-3. **QP Solver**: Explicitly pinned `quadprog` as Mink backend
-4. **Tube Dimensions**: Used verified BD Vacutainer specs (16.5mm cap, not 13.5mm assumption)
+3. **QP Solver**: DAQP is the configured Mink backend; quadprog remains available as fallback
+4. **Tube Dimensions**: Used provisional 16.5 mm cap reference value; exact product catalog and datasheet verification remain open
 5. **Rack Spacing**: Deferred to Phase 1 pending gripper envelope analysis
 
 ### Lessons Learned
@@ -53,7 +53,7 @@ None. Phase 0 executed as designed.
 
 ### Outstanding Issues
 
-None. All Phase 0 completion criteria satisfied.
+Phase 0 established the provisional configuration and architecture. The outstanding engineering items and their target phases are tracked in [`UNRESOLVED_ISSUES.md`](UNRESOLVED_ISSUES.md), including tube datasheet traceability, gripper envelope/rack spacing, coordinate frames and mounting, contact calibration, and insertion tolerance validation. Their values remain provisional until validated in the listed phases.
 
 ### Recommendations for Next Phase
 
@@ -180,11 +180,11 @@ None. All Phase 0 completion criteria satisfied.
 
 ### Risk Register
 
-*No active risks at this time*
+*See `docs/UNRESOLVED_ISSUES.md` for the active engineering risk register.*
 
 ### Open Issues
 
-*No open issues at this time*
+*Open engineering issues are tracked in `docs/UNRESOLVED_ISSUES.md`.*
 
 ---
 

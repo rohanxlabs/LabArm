@@ -8,8 +8,9 @@ simulation:
   timestep: 0.002  # s (TUNABLE)
   
   # MuJoCo integrator type
-  # Options: "Euler", "RK4", "implicit"
-  integrator: "implicit"  # (MuJoCo default)
+  # Options: "Euler", "RK4", "implicit", "implicitfast"
+  # Explicitly selected; MuJoCo's default integrator is Euler.
+  integrator: "implicit"  # (TUNABLE; configured choice)
   
   # Solver iterations (TUNABLE)
   # More iterations = better convergence but slower
@@ -39,24 +40,33 @@ contact:
   # "predefined" = Only explicitly defined pairs
   contact_generation: "dynamic"
   
-  # Default contact stiffness (TUNABLE)
-  # Higher = stiffer contacts, may require smaller timestep
-  default_stiffness: 1000.0  # N/m (TUNABLE)
+  # MuJoCo contact impedance (solimp) - controls contact penetration
+  # Format: [dmin, dmax, width, midpoint, power]
+  # Default: [0.9, 0.95, 0.001, 0.5, 2]
+  # dmin/dmax: fraction of impedance at min/max penetration
+  # width: transition width, midpoint: transition center, power: transition shape
+  solimp: [0.9, 0.95, 0.001, 0.5, 2.0]  # (TUNABLE)
   
-  # Default contact damping (TUNABLE)
-  # Controls contact bounciness
-  default_damping: 100.0  # N⋅s/m (TUNABLE)
+  # MuJoCo contact reference (solref) - controls contact stiffness/damping
+  # Format: [timeconst, dampratio] or [stiffness, damping]
+  # Default: [0.02, 1.0] = 20ms time constant, critical damping
+  # Stiffness and damping emerge from these parameters + contact geometry
+  solref: [0.02, 1.0]  # (TUNABLE)
   
   # Default friction coefficients (ASSUMED)
-  # Used when not specified per geom
+  # MuJoCo friction pyramid: [mu_slide, mu_torsion, mu_roll]
+  # mu_slide: tangential sliding friction (both directions, condim=3)
+  # mu_torsion: torsional friction (rotation about contact normal)
+  # mu_roll: rolling friction (not widely used)
+  # Note: "static" friction emerges from solver convergence, not separate parameter
   default_friction:
-    static: 0.5  # (ASSUMED)
-    dynamic: 0.4  # (ASSUMED)
-    rolling: 0.001  # (ASSUMED)
+    slide: 0.5  # mu_slide (ASSUMED)
+    torsion: 0.005  # mu_torsion (ASSUMED)
+    roll: 0.0001  # mu_roll (ASSUMED)
   
-  # Contact restitution (bounciness)
-  # 0 = perfectly inelastic, 1 = perfectly elastic
-  default_restitution: 0.3  # (ASSUMED)
+  # Legacy documentation note:
+  # Earlier versions incorrectly referenced independent "static" and "dynamic" friction.
+  # MuJoCo uses a single sliding friction coefficient; stick-slip emerges from solver.
 
 rendering:
   # Rendering resolution [width, height]

@@ -31,13 +31,13 @@ This document defines the interfaces between major software components in LabArm
 ```python
 def load_config(config_path: Path) -> Dict[str, Any]:
     """Load configuration from YAML file.
-    
+
     Args:
         config_path: Absolute path to YAML configuration file
-        
+
     Returns:
         Parsed configuration as nested dictionary
-        
+
     Raises:
         FileNotFoundError: Config file does not exist
         yaml.YAMLError: Invalid YAML syntax
@@ -48,10 +48,10 @@ def load_config(config_path: Path) -> Dict[str, Any]:
 ```python
 def get_simulation_config() -> SimulationConfig:
     """Load and validate simulation configuration.
-    
+
     Returns:
         Pydantic model with validated simulation parameters
-        
+
     Raises:
         ValidationError: Configuration invalid or missing required fields
     """
@@ -88,7 +88,7 @@ def build_scene(
     layout_config: LayoutConfig
 ) -> mujoco.MjModel:
     """Build complete MuJoCo scene.
-    
+
     Args:
         sim_config: Physics and solver parameters
         robot_config: Panda configuration
@@ -96,10 +96,10 @@ def build_scene(
         tube_config: Tube dimensions and properties
         rack_config: Rack dimensions and spacing
         layout_config: Environment layout
-        
+
     Returns:
         Compiled MuJoCo model ready for simulation
-        
+
     Raises:
         RuntimeError: Model compilation failed
         ValueError: Invalid configuration parameters
@@ -135,12 +135,12 @@ def compute_cylinder_inertia(
     length: float
 ) -> np.ndarray:
     """Compute moment of inertia for solid cylinder.
-    
+
     Args:
         mass: Mass in kg
         radius: Radius in meters
         length: Length in meters
-        
+
     Returns:
         Inertia tensor as (3,3) array in body frame [Ixx, Iyy, Izz, Ixy, Ixz, Iyz]
     """
@@ -149,10 +149,10 @@ def compute_cylinder_inertia(
 ```python
 def pose_to_xyzquat(pose: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
     """Convert SE(3) pose matrix to position and quaternion.
-    
+
     Args:
         pose: 4x4 homogeneous transformation matrix
-        
+
     Returns:
         position: (3,) array [x, y, z] in meters
         quaternion: (4,) array [w, x, y, z]
@@ -188,12 +188,12 @@ def step(
     control: Optional[np.ndarray] = None
 ) -> None:
     """Execute one simulation step with optional control.
-    
+
     Args:
         model: MuJoCo model
         data: MuJoCo data (modified in-place)
         control: Joint torques as (nv,) array, or None for passive
-        
+
     Side Effects:
         Modifies data.qpos, data.qvel, data.time, etc.
     """
@@ -228,16 +228,16 @@ def reset_episode(
     seed: Optional[int] = None
 ) -> EpisodeState:
     """Reset environment for new episode.
-    
+
     Args:
         model: MuJoCo model
         data: MuJoCo data to reset
         tube_positions: Specific tube positions, or None for random
         seed: Random seed for reproducibility
-        
+
     Returns:
         Initial episode state with tube IDs, positions, categories
-        
+
     Side Effects:
         Resets data to initial configuration
         Randomizes tube arrangement if positions not specified
@@ -270,16 +270,16 @@ def forward_kinematics(
     data: mujoco.MjData
 ) -> np.ndarray:
     """Compute end-effector pose from current joint positions.
-    
+
     Args:
         model: MuJoCo model
         data: MuJoCo data with valid qpos
-        
+
     Returns:
         End-effector pose as (7,) array [pos(3), quat(4)]
         Position in meters (world frame)
         Quaternion as [w, x, y, z]
-        
+
     Required State:
         data.qpos must be valid (mj_forward or mj_step called)
     """
@@ -315,7 +315,7 @@ def compute_ik(
     tolerance: float = 1e-3
 ) -> Optional[np.ndarray]:
     """Solve inverse kinematics for target end-effector pose.
-    
+
     Args:
         model: MuJoCo model
         data: MuJoCo data
@@ -323,10 +323,10 @@ def compute_ik(
         q_init: Initial joint guess (7,), or None for current qpos
         max_iterations: Maximum solver iterations
         tolerance: Convergence tolerance in meters/radians
-        
+
     Returns:
         Joint positions as (7,) array in radians, or None if no solution
-        
+
     Raises:
         ValueError: Invalid target_pose shape or joint limits violated
     """
@@ -340,7 +340,7 @@ def compute_ik(
 
 **State Mutation**: May temporarily modify `data.qpos` during solve
 
-**Dependencies**: Mink, quadprog (QP solver), MuJoCo
+**Dependencies**: Mink, DAQP (configured QP solver; quadprog fallback), MuJoCo
 
 ---
 
@@ -348,9 +348,46 @@ def compute_ik(
 
 **Module**: `tubesim.robot.arm_controller`
 
-**Responsibility**: PD control to track commanded joint positions
+**Responsibility**: Integrate Mink velocity commands to position targets for actuators
 
 **Functions**:
+
+```python
+def integrate_velocity_command(
+    q_current: np.ndarray,
+    v_command: np.ndarray,
+    dt: float
+) -> np.ndarray:
+    """Integrate joint velocities to position targets.
+
+    Args:
+        q_current: Current joint positions (7,) in radians
+        v_command: Commanded joint velocities (7,) in rad/s (from Mink)
+        dt: Time step in seconds
+
+    Returns:
+        Target joint positions (7,) for actuators: q_current + v_command * dt
+    """
+```
+
+```python
+def set_actuator_position_targets(
+    model: mujoco.MjModel,
+    data: mujoco.MjData,
+    q_target: np.ndarray
+) -> None:
+    """Set position targets for arm actuators.
+
+    Args:
+        model: MuJoCo model
+        data: MuJoCo data
+        q_target: Target joint positions (7,) in radians
+
+    Side Effects:
+        Sets data.ctrl[:7] to q_target values
+        Actuators perform internal position tracking
+    """
+```
 
 ```python
 def compute_pd_control(
@@ -360,15 +397,17 @@ def compute_pd_control(
     kp: np.ndarray,
     kd: np.ndarray
 ) -> np.ndarray:
-    """Compute PD control torques.
-    
+    """[DEPRECATED - Panda uses internal position control, not external PD]
+
+    Compute PD control torques for external torque control.
+
     Args:
         q_desired: Target joint positions (7,) in radians
         q_current: Current joint positions (7,) in radians
         qd_current: Current joint velocities (7,) in rad/s
         kp: Proportional gains (7,) in N⋅m/rad
         kd: Derivative gains (7,) in N⋅m⋅s/rad
-        
+
     Returns:
         Joint torques (7,) in N⋅m
     """
@@ -403,15 +442,15 @@ def set_gripper_position(
     target_width: float
 ) -> None:
     """Command gripper to target opening width.
-    
+
     Args:
         model: MuJoCo model
         data: MuJoCo data
         target_width: Desired finger separation in meters
-        
+
     Side Effects:
         Sets data.ctrl for gripper actuators
-        
+
     Raises:
         ValueError: target_width outside gripper limits
     """
@@ -444,15 +483,15 @@ def get_gripper_contacts(
     tube_geom_ids: List[int]
 ) -> List[ContactInfo]:
     """Query active gripper-tube contacts.
-    
+
     Args:
         model: MuJoCo model
         data: MuJoCo data with valid contacts
         tube_geom_ids: Geom IDs of tube collision geometries
-        
+
     Returns:
         List of ContactInfo with geom pairs, positions, forces
-        
+
     Required State:
         mj_step or mj_forward must have been called (contacts computed)
     """
@@ -487,14 +526,14 @@ def is_grasp_stable(
     min_force: float = 0.5
 ) -> bool:
     """Check if tube is stably grasped.
-    
+
     Args:
         model: MuJoCo model
         data: MuJoCo data
         tube_body_id: Body ID of grasped tube
         min_contacts: Minimum contact count for stability
         min_force: Minimum contact force in Newtons
-        
+
     Returns:
         True if grasp meets stability criteria, False otherwise
     """
@@ -528,28 +567,28 @@ class PerceptionInterface(ABC):
     @abstractmethod
     def get_tube_poses(self) -> Dict[int, np.ndarray]:
         """Get poses of all tubes.
-        
+
         Returns:
             Dictionary mapping tube_id -> pose(7) [pos(3), quat(4)]
         """
         pass
-    
+
     @abstractmethod
     def get_tube_categories(self) -> Dict[int, TubeCategory]:
         """Get categories of all tubes.
-        
+
         Returns:
             Dictionary mapping tube_id -> category enum
         """
         pass
-    
+
     @abstractmethod
     def get_rack_occupancy(self, rack_id: int) -> List[Optional[int]]:
         """Get tube IDs in rack holes.
-        
+
         Args:
             rack_id: Rack identifier
-            
+
         Returns:
             List of tube IDs (or None for empty holes), indexed by hole number
         """
@@ -579,18 +618,18 @@ class PerceptionInterface(ABC):
 class GroundTruthPerception(PerceptionInterface):
     def __init__(self, model: mujoco.MjModel, data: mujoco.MjData):
         """Initialize ground truth perception.
-        
+
         Args:
             model: MuJoCo model
             data: MuJoCo data (accessed for each query)
         """
-    
+
     def get_tube_poses(self) -> Dict[int, np.ndarray]:
         """Get exact tube poses from simulation state.
-        
+
         Returns:
             Dictionary mapping tube_id -> pose(7) [pos(3), quat(4)]
-            
+
         Required State:
             data.xpos, data.xquat must be valid (after mj_forward/mj_step)
         """
@@ -624,20 +663,20 @@ class GroundTruthPerception(PerceptionInterface):
 class CameraPerception(PerceptionInterface):
     def __init__(self, model: mujoco.MjModel, data: mujoco.MjData, camera_config: CameraConfig):
         """Initialize camera-based perception."""
-    
+
     def capture_image(self) -> np.ndarray:
         """Render RGB image from camera.
-        
+
         Returns:
             RGB image as (height, width, 3) uint8 array
         """
-    
+
     def detect_tubes(self, image: np.ndarray) -> List[TubeDetection]:
         """Detect tubes in image.
-        
+
         Args:
             image: RGB image (height, width, 3)
-            
+
         Returns:
             List of TubeDetection with bounding boxes, poses, categories
         """
@@ -680,7 +719,7 @@ def pick_tube(
     gripper_controller: GripperController
 ) -> PickResult:
     """Pick tube from current location.
-    
+
     Args:
         model: MuJoCo model
         data: MuJoCo data
@@ -688,13 +727,13 @@ def pick_tube(
         tube_pose: Current tube pose (7,) [pos(3), quat(4)]
         trajectory_generator: Trajectory planning interface
         gripper_controller: Gripper control interface
-        
+
     Returns:
         PickResult with success status, grasp quality, execution time
-        
+
     Side Effects:
         Modifies data through simulation steps
-        
+
     Raises:
         ManipulationError: Grasp failed after max attempts
     """
@@ -709,14 +748,14 @@ def place_tube(
     gripper_controller: GripperController
 ) -> PlaceResult:
     """Place tube at target location.
-    
+
     Args:
         model: MuJoCo model
         data: MuJoCo data
         target_pose: Desired tube pose (7,) [pos(3), quat(4)]
         trajectory_generator: Trajectory planning interface
         gripper_controller: Gripper control interface
-        
+
     Returns:
         PlaceResult with success status, placement error, execution time
     """
@@ -757,7 +796,7 @@ def insert_tube(
     max_attempts: int = 2
 ) -> InsertionResult:
     """Insert held tube into rack hole.
-    
+
     Args:
         model: MuJoCo model
         data: MuJoCo data (tube must be grasped)
@@ -765,17 +804,17 @@ def insert_tube(
         hole_id: Target hole index (0-based)
         max_force: Maximum insertion force in Newtons
         max_attempts: Retry attempts on alignment failure
-        
+
     Returns:
         InsertionResult with success, insertion_depth, alignment_error
-        
+
     Preconditions:
         Tube must be grasped by gripper
-        
+
     Side Effects:
         Modifies data through simulation
         May release gripper on success
-        
+
     Failure Modes:
         - Alignment error too large
         - Excessive force detected
@@ -817,7 +856,7 @@ def insert_tube(
 class SortingStateMachine:
     def __init__(self, config: TaskConfig):
         """Initialize state machine with task configuration."""
-    
+
     def step(
         self,
         model: mujoco.MjModel,
@@ -826,16 +865,16 @@ class SortingStateMachine:
         controllers: ControllerBundle
     ) -> StateTransition:
         """Execute one state machine step.
-        
+
         Args:
             model: MuJoCo model
             data: MuJoCo data
             perception: Perception interface
             controllers: Bundle of manipulation controllers
-            
+
         Returns:
             StateTransition with new state, action taken, success status
-            
+
         Side Effects:
             Modifies data through controller execution
             Updates internal state
@@ -874,15 +913,15 @@ def run_episode(
     seed: Optional[int] = None
 ) -> EpisodeResult:
     """Run one sorting episode.
-    
+
     Args:
         model: MuJoCo model
         config: Task configuration
         seed: Random seed for reproducibility
-        
+
     Returns:
         EpisodeResult with metrics, success status, trajectory log
-        
+
     Side Effects:
         Creates new mjData, runs simulation
         Logs episode data to configured output
@@ -915,10 +954,10 @@ def run_episode(
 ```python
 def compute_metrics(episodes: List[EpisodeResult]) -> BenchmarkMetrics:
     """Compute aggregate metrics from episode results.
-    
+
     Args:
         episodes: List of episode results
-        
+
     Returns:
         BenchmarkMetrics with success rate, mean/std times, distributions
     """
@@ -1040,6 +1079,6 @@ Each interface will be validated through:
 
 ---
 
-**Version**: 1.0  
-**Last Updated**: December 30, 2026  
+**Version**: 1.0
+**Last Updated**: December 30, 2026
 **Status**: Phase 0 — Interface definitions complete, implementations pending

@@ -25,8 +25,8 @@ Configuration → Model Construction → Simulation Runtime
 
 ### Layer 2: Control
 - **Perception**: Ground truth (V1) or camera-based (V2) state observation
-- **Planning**: IK solver, trajectory generation
-- **Control**: PD joint control, gripper actuation
+- **Planning**: IK solver (Mink), trajectory generation
+- **Control**: Position control via velocity integration, gripper actuation
 
 ### Layer 3: Manipulation
 - **Primitives**: Pick, place, insert operations
@@ -80,13 +80,14 @@ while episode_active:
     
     # Planning (if needed)
     if action requires motion:
-        target_joints = ik_solver.solve(target_pose)
+        # Mink IK outputs joint velocities satisfying Cartesian constraints
         trajectory = trajectory_gen.plan(current, target)
     
     # Control loop for trajectory execution
     for waypoint in trajectory:
-        torques = pd_controller.compute(waypoint, current_state)
-        data.ctrl[:] = torques
+        # Integrate velocities to position targets
+        q_target = q_current + v_mink * dt
+        data.ctrl[:7] = q_target  # Actuators track position internally
         mujoco.mj_step(model, data)
         time.sleep(timestep)
     

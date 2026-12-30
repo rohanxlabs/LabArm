@@ -18,14 +18,15 @@
 
 **Derivation**:
 ```
-Tube body diameter: 13.0 mm (VERIFIED)
+Tube body diameter: 13.0 mm (ASSUMED; manufacturer datasheet traceability pending)
 Insertion clearance: 0.5 mm radial (TUNABLE)
 Hole diameter: 13.0 + 2×0.5 = 14.0 mm (DERIVED)
 ```
 
 **Rationale**:
-- 0.5mm radial clearance allows insertion with ±1° alignment error
-- Too tight: Insertion requires unrealistic precision
+- 0.5mm radial clearance is a provisional starting value; it does not establish insertion feasibility
+- **Tolerance Validation Required (Phase 1)**: Combined tolerance budget (gripper positioning accuracy from IK, tube straightness, angular misalignment over 40mm depth) must be calculated to verify 0.5mm clearance is sufficient for blind insertion
+- Too tight: Insertion requires unrealistic precision or force feedback
 - Too loose: Tubes wobble or tip over
 
 ### 2.2 Hole Depth
@@ -57,7 +58,7 @@ spacing >= max(
 ```
 
 Where:
-- `cap_diameter = 16.5 mm` (VERIFIED)
+- `cap_diameter = 16.5 mm` (ASSUMED; manufacturer datasheet traceability pending)
 - `min_cap_clearance = 2.0 mm` (ASSUMED — tubes don't touch)
 - `gripper_envelope_width = TBD` (Phase 1)
 - `min_gripper_clearance = TBD` (Phase 1)
@@ -95,17 +96,19 @@ Where:
 | Pre-insertion | ±2° | Alignment before descent |
 | Insertion | ±1° | Required for successful insertion |
 
+These are provisional planning values, not validated acceptance limits.
+
 **Rationale**:
 - 14mm hole, 13mm tube → ~0.5mm radial clearance
 - At 75mm insertion depth, ±1° → ~1.3mm lateral error at tip
-- Marginal but achievable with careful control
+- Combined tolerance feasibility remains unverified
 
 ### 4.2 Lateral Tolerance
 
-**Position tolerance**: ±0.5 mm from hole center
+**Provisional position target**: ±0.5 mm from hole center (not validated)
 
 **Rationale**:
-- 0.5mm radial clearance allows small position errors
+- 0.5mm radial clearance is the assumed geometric budget, not a verified positioning allowance
 - Requires accurate IK and trajectory execution
 
 ## 5. Rack Structure
@@ -155,14 +158,20 @@ Rack 4 (Green):      [ ]  [ ]  [ ]  [ ]
 
 ### 6.2 Hole Definition
 
-**Method 1** (Preferred): Implicit holes
-- Rack is box with no collisions inside hole volumes
-- Tube collision with rack base and walls, not hole interiors
-- Simplest for MuJoCo
+**Collision Geometry Options**:
 
-**Method 2**: Explicit hole geometry
-- Create hollow cylinders for each hole
-- More complex collision configuration
+**Method 1** (Preferred for simple racks): Composite geometry
+- Rack base as box geom
+- Hole walls as separate cylinder geoms or plane geoms forming boundaries
+- Tubes collide with base and walls, not hole interior
+- Cannot be represented as "single box geom with internal cylindrical voids" (MuJoCo primitives don't support internal voids)
+
+**Method 2**: Mesh geometry
+- Import STL mesh with actual hole geometry
+- Accurate collision representation
+- Required if holes are non-cylindrical or complex
+
+**Note**: A single primitive box geom cannot have internal holes. Holes require either composite geometry (multiple geoms) or mesh geometry.
 
 ## 7. Implementation Tasks
 
