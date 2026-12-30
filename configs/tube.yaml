@@ -40,6 +40,7 @@ contact_properties:
   gripper: {friction_slide: 0.6, friction_torsion: 0.005, friction_roll: 0.0001,
             solimp: [0.9, 0.95, 0.001, 0.5, 2.0], solref: [0.02, 1.0]}
   rack: {friction_slide: 0.6, friction_torsion: 0.005, friction_roll: 0.0001,
+         contact_margin: 0.00001,
          solimp: [0.9, 0.95, 0.001, 0.5, 2.0], solref: [0.02, 1.0]}
   table: {friction_slide: 0.4, friction_torsion: 0.004, friction_roll: 0.0001,
           solimp: [0.9, 0.95, 0.001, 0.5, 2.0], solref: [0.02, 1.0]}

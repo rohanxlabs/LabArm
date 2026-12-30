@@ -13,11 +13,11 @@ Every frame is right-handed. Pose transforms map coordinates in a child frame in
 | `T` | `W` | table top centre; axes parallel to W; translation `[0.300,0,0]` | Assumed table location |
 | `R_in`, `R_lav`, `R_blue`, `R_red`, `R_green` | `T` | rack bottom-centre mounting datum; +X along four-hole row, +Y along row count | Provisional layout |
 | `H` | Panda kinematic tree | Menagerie `hand` body frame | Source body exists; no TCP site assumed |
-| `P` | `H` | designed TCP at midpoint of V contacts, +Z along tube toward cap | Offset is a design assumption pending adapter CAD |
+| `P` | `H` | scene TCP at midpoint of the original Panda fingertip pads, +Z along tube toward cap | 102.9 mm is derived from Menagerie body/geom transforms; adapter measurements remain deferred |
 
 Rack translations in T are respectively `[0.10,0,0]`, `[0.20,-0.15,0]`, `[0.20,0.15,0]`, `[0,-0.15,0]`, and `[0,0.15,0]`, all metres, with identity rotations. Thus their W origins are obtained by adding `[0.30,0,0]`. The table bottom-centre is `[0.30,0,-0.75]` in W and its assumed surface is z=0.
 
-The selected nominal Panda hand-to-TCP transform is translation `[0,0,0.060] m` and identity rotation, expressed in H. This 60 mm stack is a **design assumption**, not a Menagerie site or verified adapter dimension. It locates the TCP at the midpoint of the nominal V contact geometry. The hand body origin and actual hand collision geometry must be checked against a custom adapter/fingertip CAD drawing before this transform can be called final. If a model site is later added, it must be defined from this datum rather than assumed to exist upstream.
+The selected nominal Panda hand-to-TCP transform is translation `[0,0,0.1029] m` and identity rotation, expressed in H. This 102.9 mm offset is derived from the installed Menagerie `left_finger` body position and its largest stock collision pad centre. The original model has no TCP site, so the Phase 2 scene adds `labarm_tcp` at the derived datum. The custom adapter measurement remains deferred.
 
 ## Mounting assumptions and limits
 

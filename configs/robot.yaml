@@ -8,7 +8,7 @@ robot:
   
   # End-effector site name (in MuJoCo model)
   # This is the frame used for IK and control
-  end_effector_site: "attachment_site"  # Phase 2: create from H-to-TCP datum; upstream Menagerie has no TCP site
+  end_effector_site: "labarm_tcp"  # Phase 2 scene adds this from configured H-to-TCP datum; upstream has no TCP site
   
   # Number of arm DOF (excluding gripper)
   arm_dof: 7

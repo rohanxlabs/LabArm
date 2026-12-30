@@ -17,6 +17,7 @@ geometry:
   bottom_clearance: 0.005     # m, DERIVED
   wall_height: 0.045          # m, ASSUMED guide depth, from entrance down
   floor_thickness: 0.003      # m, ASSUMED
+  support_contact_margin: 0.00001 # m, TUNABLE MuJoCo zero-gap contact activation
   collision_method: "explicit_composite_boxes"
   collision_components:
     - "perimeter rails around outside boundary"

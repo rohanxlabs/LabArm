@@ -1,0 +1,57 @@
+"""Launch the LabArm MuJoCo scene or run its headless smoke test."""
+
+from __future__ import annotations
+
+import argparse
+from pathlib import Path
+
+import mujoco
+
+from tubesim.config import load_configs
+from tubesim.model.scene_builder import build_scene
+from tubesim.simulation.runtime import run_headless, run_viewer
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="LabArm MuJoCo laboratory simulation")
+    parser.add_argument("--headless", action="store_true",
+                        help="step the model without opening a viewer")
+    parser.add_argument("--duration", type=float, default=2.0,
+                        help="headless or viewer smoke-test duration in seconds")
+    parser.add_argument("--viewer-smoke-test", action="store_true",
+                        help="open and automatically close the viewer after duration")
+    args = parser.parse_args()
+    if args.duration <= 0:
+        parser.error("--duration must be positive")
+
+    project_root = Path(__file__).resolve().parents[2]
+    configs = load_configs(project_root / "configs")
+    scene = build_scene(configs, project_root / "configs")
+    model = scene.model
+    free_tubes = sum(
+        1 for item in scene.tube_placements
+        if mujoco.mj_name2id(
+            model, mujoco.mjtObj.mjOBJ_JOINT, f"{item.body_name}_free"
+        ) >= 0
+    )
+    print(
+        f"Panda source: {scene.panda_xml}\n"
+        f"Model: nq={model.nq} nv={model.nv} nu={model.nu} "
+        f"bodies={model.nbody} geoms={model.ngeom}\n"
+        f"Dynamic tubes: {len(scene.tube_placements)}; free joints: {free_tubes}"
+    )
+    if args.headless:
+        result = run_headless(scene, configs, args.duration)
+        print(
+            f"Headless smoke: {result.steps} steps, {result.simulated_seconds:.3f} s; "
+            f"initial contacts={result.contacts_at_reset}; deterministic reset={result.reset_deterministic}"
+        )
+        return 0
+    run_viewer(scene, configs, args.duration if args.viewer_smoke_test else None)
+    if args.viewer_smoke_test:
+        print(f"Viewer launch smoke completed for {args.duration:.3f} s")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

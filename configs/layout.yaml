@@ -19,11 +19,11 @@ frames:
     source: "Menagerie panda.xml body named hand; no TCP site assumed"
   tcp_P:
     parent: panda_hand_H
-    translation: [0.0, 0.0, 0.060] # m, ASSUMED custom finger stack datum to grasp centre
+    translation: [0.0, 0.0, 0.1029] # m, DERIVED hand-to-stock-fingertip pad centre from Menagerie panda.xml
     quaternion_wxyz: [1.0, 0.0, 0.0, 0.0]
     definition: "midpoint of closed 90-degree V contact geometry at tube grasp centre"
-    provenance: "DESIGN_ASSUMPTION; must be reconciled with adapter/finger CAD and hand collision envelope"
-    axes: "+X jaw closure; +Y across finger length; +Z along tube axis toward cap"
+    provenance: "DERIVED from the installed Menagerie hand/finger body transforms; custom adapter geometry remains deferred"
+    axes: "+Y jaw closure; +X across finger width; +Z along tube axis toward cap"
   rack_frames:
     parent: table_top_T
     origin: "rack bottom-centre mounting datum; +Z up; +X along four-column row; +Y along row count"
@@ -37,6 +37,8 @@ world:
   gravity: [0.0, 0.0, -9.81] # m/s^2
 table:
   dimensions: {length: 1.2, width: 0.8, height: 0.75, thickness: 0.05} # m, ASSUMED
+  support_width: 0.05 # m, ASSUMED square table-leg width
+  support_inset: 0.025 # m, ASSUMED leg centre offset from table edge
   position: [0.3, 0.0, -0.75] # m bottom centre in W
   material: {name: table_laminate, color: [0.85, 0.82, 0.75, 1.0]}
   friction: {static: 0.4, dynamic: 0.3, rolling: 0.001} # ASSUMED

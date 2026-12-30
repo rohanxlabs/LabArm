@@ -12,7 +12,7 @@ BD catalog 367841 is a representative product identity, but a manufacturer mecha
 
 ### Adapter, TCP and gripper envelope — deferred, non-blocking
 
-The 60 mm `H` to `P` transform is an explicit simulation design assumption. Adapter measurements and a manufacturing CAD fit check are deferred. Phase 2 may use the stated transform and must check that the chosen collision geometry compiles and behaves in the scene; the absent physical adapter measurement is not a Phase 2 gate.
+The 102.9 mm `H` to `P` transform is derived from the installed Menagerie finger pad. A physical adapter measurement is still deferred. Adapter measurements and a manufacturing CAD fit check are deferred. Phase 2 may use the stated transform and must check that the chosen collision geometry compiles and behaves in the scene; the absent physical adapter measurement is not a Phase 2 gate.
 
 ### Rack mounting and layout — provisional
 

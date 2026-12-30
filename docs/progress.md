@@ -17,13 +17,13 @@
 - Defined a 90° V-groove candidate, grasp height, pad dimensions and nominal gripper envelope.
 - Defined 2 × 4 input and four 1 × 4 output rack candidates using real open apertures and explicit composite collision boxes plus support pads.
 - Calculated the insertion budget, including a failed 14 mm round-hole candidate.
-- Defined right-handed table, robot base, rack, hand and TCP datums with an explicit assumed H-to-TCP transform.
+- Defined right-handed table, robot base, rack, hand and TCP datums with a TCP offset derived from the installed Menagerie fingertip-pad transform.
 - Added pure calculation helpers and tests for mass properties, V geometry, insertion budget, rack indexing/open geometry and rigid transforms.
 
 ### Deferred limitations
 
 - Exact manufacturer mechanical drawings and physical tube measurements are deferred; configured tube dimensions remain provisional.
-- Adapter measurements and full hand/gripper swept-envelope checks are deferred. The configured 60 mm H-to-TCP transform remains an explicit simulation design assumption.
+- Adapter measurements and full hand/gripper swept-envelope checks are deferred. The configured 102.9 mm H-to-TCP transform is derived from the installed Panda fingertip-pad centre; physical adapter measurements remain deferred.
 - Physical insertion tolerance validation is deferred. The recorded two-term budget is arithmetic against assumed values, not a validated physical tolerance.
 - Rack mounting and reachable layout are provisional and will be checked during Phase 2 scene construction.
 
