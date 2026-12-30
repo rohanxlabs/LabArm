@@ -1,0 +1,151 @@
+# LabArm Rack Configuration
+# Input and output rack specifications
+
+racks:
+  # Input rack configuration
+  input:
+    name: "input_rack"
+    type: "2x4"  # 2 rows × 4 columns
+    rows: 2
+    columns: 4
+    total_holes: 8
+    
+    # Initial state
+    initial_state: "filled"  # All holes filled with random tubes
+  
+  # Output racks configuration (one per category)
+  outputs:
+    - name: "output_lavender"
+      category: "LAVENDER"
+      type: "1x4"
+      rows: 1
+      columns: 4
+      total_holes: 4
+      initial_state: "empty"
+    
+    - name: "output_light_blue"
+      category: "LIGHT_BLUE"
+      type: "1x4"
+      rows: 1
+      columns: 4
+      total_holes: 4
+      initial_state: "empty"
+    
+    - name: "output_red"
+      category: "RED"
+      type: "1x4"
+      rows: 1
+      columns: 4
+      total_holes: 4
+      initial_state: "empty"
+    
+    - name: "output_green"
+      category: "GREEN"
+      type: "1x4"
+      rows: 1
+      columns: 4
+      total_holes: 4
+      initial_state: "empty"
+
+hole_geometry:
+  # Hole diameter (DERIVED from tube dimensions)
+  # Tube body: 13.0mm + radial clearance
+  diameter: 0.014  # m (DERIVED: 13.0mm + 2×0.5mm clearance)
+  
+  # Radial clearance for insertion
+  radial_clearance: 0.0005  # m (0.5mm) (TUNABLE)
+  
+  # Hole depth
+  # Tube insertion depth + bottom clearance
+  insertion_depth: 0.040  # m (40mm - tube supported, cap visible) (TUNABLE)
+  bottom_clearance: 0.005  # m (5mm) (DERIVED)
+  total_depth: 0.045  # m (DERIVED: 40 + 5)
+  
+  # Hole spacing (center-to-center)
+  # ⚠️ STATUS: TBD Phase 1 - Requires gripper envelope analysis
+  # Must accommodate: max(cap_diameter + clearance, gripper_envelope + clearance)
+  spacing: null  # m (TBD Phase 1 - depends on gripper geometry)
+  
+  # Provisional spacing (not finalized)
+  # Based on cap diameter only (16.5mm + 2.0mm clearance = 18.5mm)
+  # May need to increase based on gripper envelope
+  provisional_spacing: 0.020  # m (20mm) (PROVISIONAL - subject to change)
+  
+  # Minimum clearance between adjacent caps
+  min_cap_clearance: 0.002  # m (2mm) (ASSUMED)
+
+structure:
+  # Rack base dimensions
+  base_thickness: 0.010  # m (10mm) (TUNABLE)
+  
+  # Rack wall thickness (around holes)
+  wall_thickness: 0.003  # m (3mm) (TUNABLE)
+  
+  # Rack material
+  material:
+    name: "rack_plastic"
+    color: [0.9, 0.9, 0.9, 1.0]  # RGBA (light gray, opaque)
+    shininess: 0.4
+    density: 1000.0  # kg/m³ (ASSUMED - rigid plastic)
+  
+  # Rack-table contact properties (ASSUMED)
+  friction_static: 0.5  # (ASSUMED)
+  friction_dynamic: 0.4  # (ASSUMED)
+  friction_rolling: 0.001  # (ASSUMED)
+  restitution: 0.2  # (ASSUMED)
+
+insertion_tolerances:
+  # Insertion alignment tolerances (TUNABLE)
+  
+  # Angular tolerances (degrees)
+  transport_tilt: 5.0  # deg (acceptable tilt during transport) (TUNABLE)
+  pre_insertion_alignment: 2.0  # deg (required before insertion attempt) (TUNABLE)
+  insertion_alignment: 1.0  # deg (required during insertion) (TUNABLE)
+  
+  # Lateral position tolerance
+  lateral_tolerance: 0.0005  # m (0.5mm from hole center) (TUNABLE)
+  
+  # Insertion velocity limits
+  max_insertion_velocity: 0.05  # m/s (50mm/s) (TUNABLE)
+  
+  # Force limits
+  max_insertion_force: 5.0  # N (TUNABLE)
+
+geometry:
+  # Rack geometry generation method
+  # Options: "programmatic", "mesh"
+  generation_method: "programmatic"  # (Generated in rack_builder.py)
+  
+  # Hole definition method
+  # "implicit" = No collision inside hole volumes (preferred)
+  # "explicit" = Hollow cylinder geoms for each hole
+  hole_method: "implicit"
+
+# Geometric analysis requirements (Phase 1)
+geometric_analysis:
+  required: true
+  status: "PENDING"
+  
+  # Analysis inputs (from gripper design)
+  inputs_needed:
+    - "V-groove fingertip thickness"
+    - "Complete gripper envelope during actuation"
+    - "Gripper width when grasping 13mm tube body"
+    - "Gripper clearance around 16.5mm caps"
+  
+  # Analysis outputs (to be computed)
+  outputs_to_compute:
+    - "Minimum hole spacing constraint"
+    - "Gripper accessibility verification"
+    - "Neighbor collision check"
+  
+  # Decision to be made
+  decision: "Finalize hole spacing based on gripper envelope analysis"
+
+# Provenance Summary:
+# - Hole diameter: DERIVED (tube diameter + clearance)
+# - Hole depth: TUNABLE (insertion depth) and DERIVED (total depth)
+# - Hole spacing: TBD Phase 1 (requires gripper envelope analysis)
+# - Insertion tolerances: TUNABLE (Phase 5 empirical tuning)
+# - Material properties: ASSUMED (typical rigid plastic)
+# - Geometric analysis: REQUIRED in Phase 1 before finalization

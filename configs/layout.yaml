@@ -1,0 +1,158 @@
+# LabArm Environment Layout Configuration
+# Workspace layout and component positions
+
+world:
+  # World frame definition
+  origin: "robot_base"  # Origin at robot base center
+  
+  # Gravity
+  gravity: [0.0, 0.0, -9.81]  # m/s² (downward)
+
+table:
+  # Laboratory table dimensions
+  dimensions:
+    length: 1.2  # m (1200mm) (ASSUMED - standard lab bench)
+    width: 0.8  # m (800mm) (ASSUMED)
+    height: 0.75  # m (750mm) (ASSUMED - standard height)
+    thickness: 0.05  # m (50mm) (ASSUMED)
+  
+  # Table position (bottom center of table)
+  position: [0.3, 0.0, -0.75]  # m (table surface at z=0 relative to robot base)
+  
+  # Table material
+  material:
+    name: "table_laminate"
+    color: [0.85, 0.82, 0.75, 1.0]  # RGBA (beige)
+    shininess: 0.6
+  
+  # Table contact properties
+  friction:
+    static: 0.4  # (ASSUMED - laminate surface)
+    dynamic: 0.3  # (ASSUMED)
+    rolling: 0.001  # (ASSUMED)
+  restitution: 0.2  # (ASSUMED)
+
+robot:
+  # Robot base position
+  base_position: [0.0, 0.0, 0.0]  # m (origin)
+  
+  # Robot base orientation (quaternion [w, x, y, z])
+  base_orientation: [1.0, 0.0, 0.0, 0.0]  # (no rotation)
+  
+  # Mounting
+  # Options: "table", "floor", "pedestal"
+  mounting: "table"  # (Base on table surface)
+
+racks:
+  # Rack positions (all on table surface)
+  # Coordinates are [x, y, z] in world frame (meters)
+  # z-coordinate is table surface height
+  
+  # Input rack (2×4)
+  input:
+    position: [0.4, 0.0, 0.01]  # m (front center, slightly above table)
+    orientation: [1.0, 0.0, 0.0, 0.0]  # quaternion [w, x, y, z] (no rotation)
+    # PROVISIONAL - requires reachability verification Phase 2
+  
+  # Output racks (1×4 each)
+  # Arranged in 2×2 grid behind input rack
+  
+  output_lavender:
+    position: [0.5, -0.15, 0.01]  # m (left rear)
+    orientation: [1.0, 0.0, 0.0, 0.0]
+    category: "LAVENDER"
+    # PROVISIONAL
+  
+  output_light_blue:
+    position: [0.5, 0.15, 0.01]  # m (right rear)
+    orientation: [1.0, 0.0, 0.0, 0.0]
+    category: "LIGHT_BLUE"
+    # PROVISIONAL
+  
+  output_red:
+    position: [0.3, -0.15, 0.01]  # m (left front)
+    orientation: [1.0, 0.0, 0.0, 0.0]
+    category: "RED"
+    # PROVISIONAL
+  
+  output_green:
+    position: [0.3, 0.15, 0.01]  # m (right front)
+    orientation: [1.0, 0.0, 0.0, 0.0]
+    category: "GREEN"
+    # PROVISIONAL
+
+workspace:
+  # Workspace verification requirements (Phase 2)
+  
+  # All positions must be within robot reach
+  max_reach: 0.855  # m (Panda reach)
+  
+  # Clearance requirements
+  min_clearance:
+    robot_table: 0.05  # m (50mm) (avoid collisions)
+    robot_racks: 0.05  # m (50mm)
+    rack_rack: 0.10  # m (100mm between racks)
+  
+  # Joint configuration preferences
+  # Avoid joint limits and singularities
+  preferred_config: "front_workspace"  # Keep arm in front, avoid back reach
+
+cameras:
+  # Camera viewpoints (for visualization and future perception)
+  
+  # Default debugging camera
+  debug:
+    position: [0.8, 0.5, 0.8]  # m (elevated, angled view)
+    target: [0.4, 0.0, 0.3]  # m (look at workspace center)
+    fov: 60.0  # deg (field of view)
+  
+  # Future vision camera (Phase 8)
+  vision:
+    position: [0.4, 0.0, 1.5]  # m (above workspace, looking down)
+    target: [0.4, 0.0, 0.0]  # m (look at input rack)
+    orientation: [0.707, 0.707, 0.0, 0.0]  # quaternion (looking down)
+    fov: 45.0  # deg
+    resolution: [1280, 720]  # pixels
+    # Configuration deferred to Phase 8
+
+lighting:
+  # Ambient light
+  ambient:
+    color: [0.5, 0.5, 0.5]  # RGB (white)
+    intensity: 0.5  # (TUNABLE)
+  
+  # Directional light (sun-like)
+  directional:
+    enabled: true
+    direction: [0.5, 0.5, -1.0]  # (from above and side)
+    color: [0.8, 0.8, 0.8]  # RGB (white)
+    intensity: 0.7  # (TUNABLE)
+    cast_shadows: true
+
+validation:
+  # Layout validation checks (to be performed in Phase 2)
+  
+  checks:
+    - name: "reachability"
+      description: "All rack positions within robot reach"
+      status: "PENDING"
+    
+    - name: "clearance"
+      description: "Adequate clearance between components"
+      status: "PENDING"
+    
+    - name: "collision_free"
+      description: "No collisions in nominal trajectories"
+      status: "PENDING"
+    
+    - name: "joint_limits"
+      description: "Comfortable joint configurations for all positions"
+      status: "PENDING"
+
+# Provenance Summary:
+# - Table dimensions: ASSUMED (standard laboratory furniture)
+# - Rack positions: PROVISIONAL (require Phase 2 reachability verification)
+# - Robot mounting: Assumes table-mounted; may need adjustment
+# - Camera positions: TUNABLE (user preference for visualization)
+# - Lighting: TUNABLE (rendering quality and appearance)
+# - All positions subject to optimization in Phase 2

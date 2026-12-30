@@ -1,0 +1,41 @@
+[project]
+name = "tubesim"
+version = "0.1.0"
+description = "Physics-based healthcare laboratory sample-handling and sorting simulation using MuJoCo"
+readme = "README.md"
+requires-python = ">=3.12"
+authors = [
+    { name = "LabArm Team" }
+]
+license = { text = "MIT" }
+
+dependencies = [
+    "mujoco==4.2.0",
+    "mujoco-menagerie==2026.12.10",
+    "mink==1.5.0",
+    "quadprog>=0.1.12",
+    "numpy>=1.26.0,<2.0",
+    "scipy>=1.11.0,<2.0",
+    "pyyaml>=6.0.1",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+addopts = "-v --tb=short"
+
+[tool.uv]
+dev-dependencies = [
+    "pytest>=8.0.0",
+]

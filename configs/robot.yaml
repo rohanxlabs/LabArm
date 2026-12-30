@@ -1,0 +1,95 @@
+# LabArm Robot Configuration
+# Franka Panda manipulator settings
+
+robot:
+  # Robot model source
+  model_source: "menagerie"  # Use MuJoCo Menagerie Panda
+  model_name: "franka_emika_panda"
+  
+  # End-effector site name (in MuJoCo model)
+  # This is the frame used for IK and control
+  end_effector_site: "attachment_site"  # (VERIFY in Phase 2)
+  
+  # Number of arm DOF (excluding gripper)
+  arm_dof: 7
+
+control:
+  # PD controller gains for each joint (TUNABLE - Phase 3)
+  # Format: [joint1, joint2, ..., joint7]
+  # Units: kp in N⋅m/rad, kd in N⋅m⋅s/rad
+  
+  # Proportional gains (TUNABLE)
+  kp: [100.0, 100.0, 100.0, 100.0, 50.0, 50.0, 50.0]  # N⋅m/rad (TUNABLE)
+  
+  # Derivative gains (TUNABLE)
+  kd: [10.0, 10.0, 10.0, 10.0, 5.0, 5.0, 5.0]  # N⋅m⋅s/rad (TUNABLE)
+  
+  # Maximum joint torques [joint1, ..., joint7]
+  # Use Menagerie defaults unless modification justified
+  max_torques: [87.0, 87.0, 87.0, 87.0, 12.0, 12.0, 12.0]  # N⋅m (VERIFY Phase 2)
+  
+  # Joint velocity limits [joint1, ..., joint7]
+  # Radians per second
+  max_velocities: [2.175, 2.175, 2.175, 2.175, 2.61, 2.61, 2.61]  # rad/s (VERIFY Phase 2)
+
+workspace:
+  # Robot reach (approximate)
+  max_reach: 0.855  # m (VERIFIED - Panda spec)
+  
+  # Nominal joint configuration (home position)
+  # Format: [joint1, joint2, ..., joint7] in radians
+  home_position: [0.0, -0.785, 0.0, -2.356, 0.0, 1.571, 0.785]  # rad (VERIFY Phase 2)
+  
+  # Joint limits [lower, upper] in radians
+  # Use Menagerie values unless modification justified
+  joint_limits:
+    joint1: [-2.8973, 2.8973]  # rad (VERIFY Phase 2)
+    joint2: [-1.7628, 1.7628]  # rad (VERIFY Phase 2)
+    joint3: [-2.8973, 2.8973]  # rad (VERIFY Phase 2)
+    joint4: [-3.0718, -0.0698]  # rad (VERIFY Phase 2)
+    joint5: [-2.8973, 2.8973]  # rad (VERIFY Phase 2)
+    joint6: [-0.0175, 3.7525]  # rad (VERIFY Phase 2)
+    joint7: [-2.8973, 2.8973]  # rad (VERIFY Phase 2)
+
+inverse_kinematics:
+  # Mink IK solver configuration
+  
+  # Maximum solver iterations
+  max_iterations: 100  # (TUNABLE)
+  
+  # Convergence tolerance (meters and radians)
+  position_tolerance: 0.001  # m (TUNABLE)
+  orientation_tolerance: 0.01  # rad (TUNABLE)
+  
+  # Step size for differential IK
+  step_size: 0.1  # (TUNABLE)
+  
+  # QP solver backend
+  # Options: "quadprog", "cvxopt", "osqp"
+  qp_solver: "quadprog"  # (DEPENDENCY - must be installed)
+  
+  # Joint limit buffer (stay this far from limits)
+  joint_limit_buffer: 0.1  # rad (TUNABLE)
+
+trajectory:
+  # Trajectory generation parameters
+  
+  # Default trajectory type
+  # Options: "linear", "minimum_jerk", "cubic"
+  default_type: "minimum_jerk"
+  
+  # Default trajectory duration
+  default_duration: 2.0  # s (TUNABLE)
+  
+  # Maximum joint acceleration
+  max_acceleration: 3.0  # rad/s² (TUNABLE)
+  
+  # Waypoint interpolation resolution
+  waypoint_resolution: 0.01  # s (TUNABLE)
+
+# Provenance Summary:
+# - Panda reach: VERIFIED (manufacturer spec)
+# - Joint limits, torques, velocities: VERIFY Phase 2 (from Menagerie model)
+# - Control gains: TUNABLE (requires empirical tuning in Phase 3)
+# - IK and trajectory parameters: TUNABLE (requires empirical tuning)
+# - home_position: VERIFY Phase 2 (must be valid Panda configuration)

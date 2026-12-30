@@ -1,0 +1,106 @@
+# LabArm Simulation Configuration
+# Physics solver and timestep settings
+
+simulation:
+  # Simulation timestep in seconds (TUNABLE)
+  # 0.002s = 500 Hz control frequency
+  # Smaller timestep = more accurate but slower
+  timestep: 0.002  # s (TUNABLE)
+  
+  # MuJoCo integrator type
+  # Options: "Euler", "RK4", "implicit"
+  integrator: "implicit"  # (MuJoCo default)
+  
+  # Solver iterations (TUNABLE)
+  # More iterations = better convergence but slower
+  # Increase if contacts are unstable
+  solver_iterations: 50  # (TUNABLE)
+  
+  # Solver tolerance (TUNABLE)
+  # Convergence criterion for constraint solver
+  tolerance: 1.0e-6  # (TUNABLE)
+  
+  # Gravity vector [x, y, z] in m/s²
+  # Standard Earth gravity pointing down (-Z)
+  gravity: [0.0, 0.0, -9.81]  # m/s² (VERIFIED - Earth gravity)
+
+contact:
+  # Contact model type
+  # "pyramidal" = Pyramidal friction cone (MuJoCo default)
+  # "elliptic" = Elliptic friction cone (more accurate, slower)
+  friction_model: "pyramidal"
+  
+  # Contact dimensionality (condim)
+  # 3 = friction in both tangent directions
+  condim: 3
+  
+  # Contact pair generation
+  # "dynamic" = Automatic collision detection
+  # "predefined" = Only explicitly defined pairs
+  contact_generation: "dynamic"
+  
+  # Default contact stiffness (TUNABLE)
+  # Higher = stiffer contacts, may require smaller timestep
+  default_stiffness: 1000.0  # N/m (TUNABLE)
+  
+  # Default contact damping (TUNABLE)
+  # Controls contact bounciness
+  default_damping: 100.0  # N⋅s/m (TUNABLE)
+  
+  # Default friction coefficients (ASSUMED)
+  # Used when not specified per geom
+  default_friction:
+    static: 0.5  # (ASSUMED)
+    dynamic: 0.4  # (ASSUMED)
+    rolling: 0.001  # (ASSUMED)
+  
+  # Contact restitution (bounciness)
+  # 0 = perfectly inelastic, 1 = perfectly elastic
+  default_restitution: 0.3  # (ASSUMED)
+
+rendering:
+  # Rendering resolution [width, height]
+  resolution: [1280, 720]  # pixels
+  
+  # Frames per second for video recording
+  fps: 30
+  
+  # Camera viewpoint configuration
+  camera:
+    # Default camera distance from target
+    distance: 2.0  # m (TUNABLE)
+    
+    # Elevation angle (degrees above horizon)
+    elevation: 30.0  # deg (TUNABLE)
+    
+    # Azimuth angle (degrees, 0 = +X axis)
+    azimuth: 45.0  # deg (TUNABLE)
+    
+    # Look-at target [x, y, z]
+    target: [0.4, 0.0, 0.5]  # m (TUNABLE - workspace center)
+  
+  # Lighting
+  ambient_intensity: 0.5  # (TUNABLE)
+  diffuse_intensity: 0.7  # (TUNABLE)
+  specular_intensity: 0.3  # (TUNABLE)
+
+logging:
+  # Log level: "DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"
+  level: "INFO"
+  
+  # Log file path (relative to project root)
+  # Set to null to disable file logging
+  file: "outputs/logs/simulation.log"
+  
+  # Console logging
+  console_enabled: true
+  
+  # Log format
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+
+# Provenance Summary:
+# - timestep, solver_iterations, tolerance: TUNABLE (requires empirical tuning)
+# - gravity: VERIFIED (standard Earth gravity)
+# - contact parameters: TUNABLE (depends on material properties)
+# - friction, restitution: ASSUMED (typical values for plastic/elastomer)
+# - rendering settings: TUNABLE (user preference)

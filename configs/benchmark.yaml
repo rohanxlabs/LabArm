@@ -1,0 +1,216 @@
+# LabArm Benchmark Configuration
+# Performance evaluation parameters
+
+benchmark:
+  # Benchmark name
+  name: "tube_sorting_benchmark_v1"
+  
+  # Number of episodes
+  num_episodes: 100  # (Statistical significance)
+  
+  # Random seed for reproducibility
+  # Set to null for non-deterministic randomization
+  seed: 42  # (Reproducible benchmark)
+  
+  # Parallel execution (future feature)
+  parallel: false  # (Phase 7: sequential execution)
+  num_workers: 1
+
+randomization:
+  # Initial configuration randomization
+  
+  # Tube positions within rack holes
+  tube_position:
+    enabled: true
+    # Radial perturbation from hole center
+    radial_std: 0.001  # m (1mm std deviation) (TUNABLE)
+    
+    # Vertical position perturbation
+    vertical_std: 0.002  # m (2mm std deviation) (TUNABLE)
+  
+  # Tube orientations
+  tube_orientation:
+    enabled: true
+    # Tilt from vertical (degrees)
+    tilt_std: 2.0  # deg (small tilt) (TUNABLE)
+    
+    # Rotation around tube axis (degrees)
+    rotation_uniform: true  # Uniform random rotation
+  
+  # Category distribution
+  category_arrangement:
+    enabled: true
+    # Strategy: "uniform" = random arrangement, "fixed" = same each episode
+    strategy: "uniform"
+    
+    # Category counts (must sum to tube_count)
+    counts:
+      LAVENDER: 2
+      LIGHT_BLUE: 2
+      RED: 2
+      GREEN: 2
+  
+  # Robot initial configuration
+  robot_initial:
+    enabled: false  # (Start from same home position each episode)
+    # Could add joint perturbations in future
+  
+  # Environmental variations (future)
+  environment:
+    enabled: false  # (Phase 7: no environmental randomization)
+    # Future: lighting, friction, table tilt, etc.
+
+metrics:
+  # Primary metrics
+  primary:
+    - name: "success_rate"
+      description: "Fraction of episodes with all tubes correctly sorted"
+      unit: "fraction"
+    
+    - name: "completion_time"
+      description: "Time to sort all tubes (successful episodes only)"
+      unit: "seconds"
+      statistics: ["mean", "std", "median", "min", "max"]
+  
+  # Secondary metrics
+  secondary:
+    - name: "grasp_success_rate"
+      description: "Fraction of grasp attempts succeeding"
+      unit: "fraction"
+    
+    - name: "insertion_success_rate"
+      description: "Fraction of insertion attempts succeeding"
+      unit: "fraction"
+    
+    - name: "drop_rate"
+      description: "Fraction of tubes dropped during manipulation"
+      unit: "fraction"
+    
+    - name: "collision_count"
+      description: "Number of unintended collisions per episode"
+      unit: "count"
+      statistics: ["mean", "std", "total"]
+    
+    - name: "recovery_attempts"
+      description: "Number of error recovery attempts per episode"
+      unit: "count"
+      statistics: ["mean", "std", "total"]
+    
+    - name: "joint_effort"
+      description: "RMS torque across episode"
+      unit: "N⋅m"
+      statistics: ["mean", "std"]
+
+baseline_targets:
+  # Target performance (aspirational)
+  # Actual performance determined empirically in Phase 7
+  
+  success_rate: 0.95  # >95% success (ASPIRATIONAL)
+  mean_completion_time: 120.0  # <120s average (ASPIRATIONAL)
+  grasp_success: 0.98  # >98% grasp success (ASPIRATIONAL)
+  insertion_success: 0.95  # >95% insertion success (ASPIRATIONAL)
+  drop_rate: 0.02  # <2% drops (ASPIRATIONAL)
+
+failure_analysis:
+  # Failure mode categorization
+  
+  categories:
+    - "grasp_failure"
+    - "insertion_failure"
+    - "drop"
+    - "collision"
+    - "timeout"
+    - "physics_instability"
+    - "other"
+  
+  # Log detailed failure information
+  log_failures: true
+  
+  # Maximum failure episodes to analyze in detail
+  max_detailed_failures: 20
+
+output:
+  # Output file paths (relative to project root)
+  
+  # Results directory
+  results_dir: "outputs/benchmarks"
+  
+  # Results file format
+  # Options: "json", "csv", "both"
+  format: "both"
+  
+  # Include timestamp in filename
+  timestamp: true  # e.g., benchmark_20261230_160000.json
+  
+  # Save individual episode logs
+  save_episodes: true
+  episode_dir: "outputs/logs/benchmark_episodes"
+  
+  # Save plots
+  save_plots: true
+  plot_dir: "outputs/plots"
+  
+  # Plot types to generate
+  plots:
+    - "completion_time_distribution"
+    - "success_rate_by_category"
+    - "failure_mode_distribution"
+    - "grasp_vs_insertion_success"
+    - "trajectory_heatmap"  # (future)
+
+reporting:
+  # Benchmark report generation
+  
+  # Generate summary report
+  generate_report: true
+  
+  # Report format
+  # Options: "markdown", "pdf", "html"
+  report_format: "markdown"
+  
+  # Report file path
+  report_path: "outputs/benchmarks/report.md"
+  
+  # Include sections
+  report_sections:
+    - "summary_statistics"
+    - "primary_metrics"
+    - "secondary_metrics"
+    - "failure_analysis"
+    - "performance_distribution"
+    - "comparison_to_baseline"
+
+comparison:
+  # Comparison with baseline or previous runs
+  
+  # Enable comparison
+  enabled: false  # (No baseline for first run)
+  
+  # Baseline benchmark file path
+  baseline_path: null
+  
+  # Statistical significance test
+  # Options: "t_test", "mann_whitney", "none"
+  significance_test: "mann_whitney"
+  
+  # Significance level
+  alpha: 0.05
+
+resume:
+  # Resume interrupted benchmark
+  
+  # Enable resume capability
+  enabled: true
+  
+  # Checkpoint frequency (episodes)
+  checkpoint_every: 10
+  
+  # Checkpoint file path
+  checkpoint_path: "outputs/benchmarks/checkpoint.json"
+
+# Provenance Summary:
+# - Episode count: 100 for statistical significance
+# - Randomization parameters: TUNABLE (Phase 7 tuning)
+# - Baseline targets: ASPIRATIONAL (actual performance TBD)
+# - Metrics: Comprehensive coverage of task performance
+# - Output formats: Flexible for analysis and visualization

@@ -1,0 +1,193 @@
+# LabArm Task Configuration
+# Sorting task parameters and state machine settings
+
+task:
+  # Task name
+  name: "tube_sorting"
+  
+  # Task objective
+  objective: "Sort all tubes from input rack to correct output racks by category"
+  
+  # Maximum episode duration
+  max_duration: 300.0  # s (5 minutes) (TUNABLE)
+  
+  # Task success criteria
+  success_criteria:
+    # All tubes must be in correct destination racks
+    all_tubes_sorted: true
+    
+    # No tubes dropped or misplaced
+    no_drops: true
+    
+    # No simulation instability
+    stable_physics: true
+    
+    # Completed within time limit
+    within_timeout: true
+
+state_machine:
+  # State definitions
+  states:
+    - "IDLE"            # Awaiting task start
+    - "OBSERVE"         # Scan environment and plan
+    - "APPROACH_TUBE"   # Navigate to target tube
+    - "GRASP_TUBE"      # Execute grasp sequence
+    - "TRANSPORT"       # Move grasped tube
+    - "INSERT_TUBE"     # Place tube in destination
+    - "VERIFY"          # Check insertion success
+    - "COMPLETE"        # All tubes sorted successfully
+    - "ERROR"           # Recoverable failure
+    - "FAILED"          # Unrecoverable failure
+  
+  # Initial state
+  initial_state: "IDLE"
+  
+  # Terminal states
+  terminal_states: ["COMPLETE", "FAILED"]
+  
+  # State timeouts (per state, in seconds) (TUNABLE)
+  timeouts:
+    OBSERVE: 10.0
+    APPROACH_TUBE: 30.0
+    GRASP_TUBE: 10.0
+    TRANSPORT: 30.0
+    INSERT_TUBE: 20.0
+    VERIFY: 5.0
+    ERROR: 5.0  # Time allowed for error handling
+
+manipulation:
+  # Pick parameters
+  pick:
+    # Approach offset above tube (pre-grasp pose)
+    approach_offset: 0.10  # m (100mm above tube) (TUNABLE)
+    
+    # Descent velocity
+    descent_velocity: 0.05  # m/s (50mm/s) (TUNABLE)
+    
+    # Grasp force threshold
+    grasp_force: 2.0  # N (TUNABLE)
+    
+    # Lift height after grasp
+    lift_height: 0.15  # m (150mm) (TUNABLE)
+    
+    # Maximum grasp attempts per tube
+    max_grasp_attempts: 3  # (TUNABLE)
+  
+  # Place parameters
+  place:
+    # Approach offset above target hole
+    approach_offset: 0.10  # m (100mm above rack) (TUNABLE)
+    
+    # Pre-insertion alignment duration
+    alignment_duration: 1.0  # s (TUNABLE)
+    
+    # Insertion descent velocity
+    insertion_velocity: 0.02  # m/s (20mm/s, slow for precision) (TUNABLE)
+    
+    # Insertion force limit
+    max_insertion_force: 5.0  # N (TUNABLE)
+    
+    # Maximum insertion attempts per tube
+    max_insertion_attempts: 2  # (TUNABLE)
+    
+    # Gripper retraction height after release
+    retraction_height: 0.10  # m (100mm) (TUNABLE)
+  
+  # Transport parameters
+  transport:
+    # Transport velocity
+    velocity: 0.2  # m/s (200mm/s) (TUNABLE)
+    
+    # Acceptable tilt during transport
+    max_tilt: 5.0  # deg (TUNABLE)
+    
+    # Waypoint resolution
+    waypoint_spacing: 0.05  # m (50mm) (TUNABLE)
+
+error_recovery:
+  # Error recovery strategies
+  
+  # Grasp failure recovery
+  grasp_failure:
+    enabled: true
+    max_retries: 2  # (TUNABLE)
+    retry_delay: 1.0  # s (TUNABLE)
+    strategy: "re_approach"  # Options: "re_approach", "skip", "abort"
+  
+  # Insertion failure recovery
+  insertion_failure:
+    enabled: true
+    max_retries: 1  # (TUNABLE)
+    retry_delay: 2.0  # s (TUNABLE)
+    strategy: "re_align"  # Options: "re_align", "place_holding", "skip"
+  
+  # Collision recovery
+  collision:
+    enabled: false  # (Phase 1-7: collisions considered failures)
+    strategy: "stop"  # Options: "stop", "replan", "continue"
+  
+  # Drop recovery
+  drop:
+    enabled: false  # (Drops not recoverable in Version 1)
+    strategy: "skip"  # Options: "skip", "retrieve", "abort"
+  
+  # Maximum total recovery attempts per episode
+  max_total_recoveries: 5  # (TUNABLE)
+
+scheduling:
+  # Tube sorting order strategy
+  # Options: "sequential", "nearest_neighbor", "category_batch", "optimized"
+  strategy: "sequential"  # (Simple: input rack order)
+  
+  # Category sorting order (when using category_batch)
+  category_order: ["LAVENDER", "LIGHT_BLUE", "RED", "GREEN"]
+
+verification:
+  # Action verification parameters
+  
+  # Grasp verification
+  grasp:
+    # Check duration (must be stable for this duration)
+    stability_duration: 0.5  # s (TUNABLE)
+    
+    # Minimum contact count
+    min_contacts: 2
+    
+    # Minimum contact force
+    min_force: 0.5  # N (TUNABLE)
+  
+  # Insertion verification
+  insertion:
+    # Check tube is in hole
+    in_hole: true
+    
+    # Check tube is vertical
+    vertical_tolerance: 2.0  # deg (TUNABLE)
+    
+    # Check tube is at correct depth
+    depth_tolerance: 0.005  # m (5mm) (TUNABLE)
+
+logging:
+  # Task-level logging
+  
+  # Log state transitions
+  log_transitions: true
+  
+  # Log action execution
+  log_actions: true
+  
+  # Log manipulation details
+  log_manipulation: true
+  
+  # Log verification results
+  log_verification: true
+  
+  # Log file path (relative to project root)
+  episode_log_dir: "outputs/logs/episodes"
+
+# Provenance Summary:
+# - Timeouts and durations: TUNABLE (Phase 6 empirical tuning)
+# - Manipulation velocities and forces: TUNABLE (Phases 4-5 tuning)
+# - Error recovery strategies: TUNABLE (Phase 6 development)
+# - Verification thresholds: TUNABLE (Phases 4-5 tuning)
+# - All task parameters subject to refinement during implementation
