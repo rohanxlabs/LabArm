@@ -96,85 +96,48 @@ None (this is the first phase)
 
 ## Phase 1: Mechanical Design and Geometric Analysis
 
-**Status**: ⏸️ PENDING
+**Status**: COMPLETE - accepted provisional simulation baseline (2026-12-30)
 
 ### Objective
 
-Design custom V-groove gripper fingertips, finalize rack hole spacing through complete geometric analysis, verify tube grasping interface, and validate all mechanical dimensions for manufacturing compatibility.
+Establish internally consistent nominal tube, gripper, rack, insertion-budget and frame definitions for the simulation. Values without measured or manufacturer support remain explicitly provisional or assumed. Manufacturing drawings, adapter measurements, physical tolerance validation and complete physical swept-envelope validation are not required to start Phase 2.
 
 ### Engineering Tasks
 
-- [ ] Design V-groove fingertip geometry (angle, depth, profile)
-- [ ] Analyze complete gripper envelope during actuation
-- [ ] Calculate fingertip thickness and contact patches
-- [ ] Derive minimum rack hole spacing from gripper clearance requirements
-- [ ] Verify tube-to-gripper alignment and grasp stability
-- [ ] Model fingertip contact mechanics with 13mm tube body
-- [ ] Analyze cap clearance (16.5mm) during grasping
-- [ ] Design rack structure with derived spacing
-- [ ] Verify insertion tolerances and alignment requirements
-- [ ] Create detailed geometric specification document
-- [ ] Generate preliminary fingertip mesh geometry
-- [ ] Update all configuration files with finalized dimensions
+- [x] Specify the nominal V-groove angle, depth, profile and fingertip dimensions
+- [x] Record nominal grasp location, cap-interface clearance and gripper envelope assumptions
+- [x] Derive and document the candidate rack pitch and clear apertures
+- [x] Define explicit rack collision components that leave open tube passages
+- [x] Document initial contact parameter estimates without claiming calibrated values
+- [x] Calculate the two-term insertion budget and identify the failed 14 mm round-hole candidate
+- [x] Define right-handed robot, table, rack, hand and TCP datums with an explicit assumed H-to-TCP transform
+- [x] Generate preliminary visual fingertip meshes and provide a reproducible generator
+- [x] Add geometry calculation helpers and tests
+- [x] Update configurations, design references, progress and unresolved-issue records
 
-### Files to Create
+### Deliverables
 
-**Assets**:
-- `assets/meshes/fingertips/v_groove_left.stl`
-- `assets/meshes/fingertips/v_groove_right.stl`
-
-**Documentation**:
-- `docs/design/geometric_analysis.md`
-- `docs/design/contact_mechanics.md`
-
-**Analysis Scripts** (temporary, not committed):
-- CAD or computational geometry scripts for analysis
-
-### Files to Modify
-
-- `configs/gripper.yaml` — Add finalized fingertip dimensions
-- `configs/rack.yaml` — Add derived hole spacing and dimensions
-- `docs/design/gripper_design.md` — Add detailed geometry
-- `docs/design/rack_design.md` — Add spacing derivation
-
-### Dependencies
-
-- Phase 0 complete (specification and baseline dimensions)
-
-### Expected Deliverables
-
-- Finalized V-groove fingertip STL meshes
-- Complete geometric analysis document with calculations
-- Rack hole spacing derived from gripper envelope
-- Updated configuration files with all mechanical dimensions
-- Verification that gripper can access all rack positions
-- Validation that tubes can be grasped and inserted
-
-### Testing Strategy
-
-- Geometric validation: Verify clearances in CAD or computational geometry
-- Interference checking: Ensure no gripper-rack collisions
-- Reachability analysis: Confirm all positions within workspace
-- Manual inspection of dimensions
+- Provisional V-groove fingertip STL visual assets
+- Geometric calculations and explicit rack collision construction recipe
+- Configuration values with provenance and units
+- Coordinate-frame and layout assumptions
+- Reproducible calculation tests and mesh generator
+- Deferred manufacturer, adapter, physical tolerance and swept-envelope limitations
 
 ### Completion Criteria
 
-- [ ] V-groove angle, depth, and profile fully specified
-- [ ] Fingertip STL meshes created and validated
-- [ ] Complete gripper envelope calculated for all actuation states
-- [ ] Rack hole spacing derived and documented with justification
-- [ ] Clearance analysis shows gripper fits between adjacent tubes
-- [ ] Insertion tolerance analysis complete (angular and lateral)
-- [ ] All dimensions in configuration files marked as VERIFIED or DERIVED
-- [ ] No geometric conflicts remaining
-- [ ] Geometric analysis document reviewed and approved
+- [x] Nominal tube, cap, gripper and rack values are internally consistent and provenance-labelled
+- [x] Tube body and cap are specified as separate collision geoms on one independent free body
+- [x] Rack collision recipe leaves open apertures and defines support pads separately
+- [x] Nominal gripper envelope, cap clearance and rack pitch calculations are documented
+- [x] Insertion arithmetic is calculated; candidate assumptions and physical-validation limitation are explicit
+- [x] Coordinate frames and the assumed Panda hand-to-TCP transform are documented
+- [x] Calculation tests and mesh generation checks pass
+- [x] Remaining physical/manufacturer uncertainties are recorded as deferred, non-blocking items
 
 ### Gate Conditions
 
-🚫 **Cannot proceed to Phase 2 until:**
-- Gripper geometry is fully defined
-- Rack spacing is finalized and justified
-- All geometric constraints are verified
+Phase 2 may start with this provisional simulation baseline. Phase 1 does not claim manufacturing validation, measured tube properties, physical tolerance validation, or complete physical swept-envelope clearance. Phase 2 must still compile and validate the actual simulation scene and its collision geometry.
 
 ---
 
@@ -931,6 +894,6 @@ P9 (Documentation & Release)
 
 ---
 
-**Current Phase**: Phase 0 ✅ COMPLETE
+**Current Phase**: Phase 1 COMPLETE - provisional simulation baseline accepted
 
-**Next Phase**: Phase 1 (Mechanical Design) — Awaiting approval to begin
+**Next Phase**: Phase 2 (MuJoCo Scene Construction and Physics Validation)

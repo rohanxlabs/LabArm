@@ -1,0 +1,170 @@
+solid v_groove_fingertip
+  facet normal 0 1 0
+    outer loop
+      vertex -0.0116923882 -0.009 0.00919238816
+      vertex 0.0116923882 -0.009 -0.012
+      vertex -0.0116923882 -0.009 -0.012
+    endloop
+  endfacet
+  facet normal 0 -1 0
+    outer loop
+      vertex -0.0116923882 0.009 0.00919238816
+      vertex -0.0116923882 0.009 -0.012
+      vertex 0.0116923882 0.009 -0.012
+    endloop
+  endfacet
+  facet normal 0 1 -0
+    outer loop
+      vertex 0.0116923882 -0.009 -0.012
+      vertex 0.00919238816 -0.009 0.00919238816
+      vertex 0.0116923882 -0.009 0.00919238816
+    endloop
+  endfacet
+  facet normal 0 -1 0
+    outer loop
+      vertex 0.0116923882 0.009 -0.012
+      vertex 0.0116923882 0.009 0.00919238816
+      vertex 0.00919238816 0.009 0.00919238816
+    endloop
+  endfacet
+  facet normal 0 1 0
+    outer loop
+      vertex 0.0116923882 -0.009 -0.012
+      vertex 0 -0.009 0
+      vertex 0.00919238816 -0.009 0.00919238816
+    endloop
+  endfacet
+  facet normal 0 -1 0
+    outer loop
+      vertex 0.0116923882 0.009 -0.012
+      vertex 0.00919238816 0.009 0.00919238816
+      vertex 0 0.009 0
+    endloop
+  endfacet
+  facet normal 0 1 0
+    outer loop
+      vertex -0.0116923882 -0.009 0.00919238816
+      vertex 0 -0.009 0
+      vertex 0.0116923882 -0.009 -0.012
+    endloop
+  endfacet
+  facet normal 0 -1 0
+    outer loop
+      vertex -0.0116923882 0.009 0.00919238816
+      vertex 0.0116923882 0.009 -0.012
+      vertex 0 0.009 0
+    endloop
+  endfacet
+  facet normal 0 1 0
+    outer loop
+      vertex 0 -0.009 0
+      vertex -0.0116923882 -0.009 0.00919238816
+      vertex -0.00919238816 -0.009 0.00919238816
+    endloop
+  endfacet
+  facet normal 0 -1 0
+    outer loop
+      vertex 0 0.009 0
+      vertex -0.00919238816 0.009 0.00919238816
+      vertex -0.0116923882 0.009 0.00919238816
+    endloop
+  endfacet
+  facet normal 0 0 -1
+    outer loop
+      vertex -0.0116923882 -0.009 -0.012
+      vertex -0.0116923882 0.009 -0.012
+      vertex 0.0116923882 0.009 -0.012
+    endloop
+  endfacet
+  facet normal 0 0 -1
+    outer loop
+      vertex -0.0116923882 -0.009 -0.012
+      vertex 0.0116923882 0.009 -0.012
+      vertex 0.0116923882 -0.009 -0.012
+    endloop
+  endfacet
+  facet normal 1 0 0
+    outer loop
+      vertex 0.0116923882 -0.009 -0.012
+      vertex 0.0116923882 0.009 -0.012
+      vertex 0.0116923882 0.009 0.00919238816
+    endloop
+  endfacet
+  facet normal 1 0 0
+    outer loop
+      vertex 0.0116923882 -0.009 -0.012
+      vertex 0.0116923882 0.009 0.00919238816
+      vertex 0.0116923882 -0.009 0.00919238816
+    endloop
+  endfacet
+  facet normal 0 -0 1
+    outer loop
+      vertex 0.0116923882 -0.009 0.00919238816
+      vertex 0.0116923882 0.009 0.00919238816
+      vertex 0.00919238816 0.009 0.00919238816
+    endloop
+  endfacet
+  facet normal 0 0 1
+    outer loop
+      vertex 0.0116923882 -0.009 0.00919238816
+      vertex 0.00919238816 0.009 0.00919238816
+      vertex 0.00919238816 -0.009 0.00919238816
+    endloop
+  endfacet
+  facet normal -0.707106781 0 0.707106781
+    outer loop
+      vertex 0.00919238816 -0.009 0.00919238816
+      vertex 0.00919238816 0.009 0.00919238816
+      vertex 0 0.009 0
+    endloop
+  endfacet
+  facet normal -0.707106781 0 0.707106781
+    outer loop
+      vertex 0.00919238816 -0.009 0.00919238816
+      vertex 0 0.009 0
+      vertex 0 -0.009 0
+    endloop
+  endfacet
+  facet normal 0.707106781 -0 0.707106781
+    outer loop
+      vertex 0 -0.009 0
+      vertex 0 0.009 0
+      vertex -0.00919238816 0.009 0.00919238816
+    endloop
+  endfacet
+  facet normal 0.707106781 0 0.707106781
+    outer loop
+      vertex 0 -0.009 0
+      vertex -0.00919238816 0.009 0.00919238816
+      vertex -0.00919238816 -0.009 0.00919238816
+    endloop
+  endfacet
+  facet normal 0 -0 1
+    outer loop
+      vertex -0.00919238816 -0.009 0.00919238816
+      vertex -0.00919238816 0.009 0.00919238816
+      vertex -0.0116923882 0.009 0.00919238816
+    endloop
+  endfacet
+  facet normal 0 0 1
+    outer loop
+      vertex -0.00919238816 -0.009 0.00919238816
+      vertex -0.0116923882 0.009 0.00919238816
+      vertex -0.0116923882 -0.009 0.00919238816
+    endloop
+  endfacet
+  facet normal -1 0 0
+    outer loop
+      vertex -0.0116923882 -0.009 0.00919238816
+      vertex -0.0116923882 0.009 0.00919238816
+      vertex -0.0116923882 0.009 -0.012
+    endloop
+  endfacet
+  facet normal -1 0 0
+    outer loop
+      vertex -0.0116923882 -0.009 0.00919238816
+      vertex -0.0116923882 0.009 -0.012
+      vertex -0.0116923882 -0.009 -0.012
+    endloop
+  endfacet
+endsolid v_groove_fingertip

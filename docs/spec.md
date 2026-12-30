@@ -1,8 +1,8 @@
 # LabArm Technical Specification
 
-**Version:** 1.0  
+**Version:** 1.1
 **Date:** December 30, 2026  
-**Status:** Phase 0 — Foundation Complete
+**Status:** Phase 1 accepted provisional simulation baseline; physical validation pending
 
 ## 1. Project Objective
 
@@ -95,28 +95,30 @@ Develop a complete physics-based healthcare laboratory sample-handling and sorti
 **Type**: Parallel-jaw gripper with synchronized fingers
 
 **Fingertip Geometry**:
-- V-groove profile to cradle cylindrical tubes
-- Groove angle: TBD (Phase 1 analysis)
-- Contact surface: Elastomer material (high friction)
+- 90-degree included V-groove design candidate for a provisional 13 mm tube body
+- Vertex-to-axis depth: 9.192 mm; groove mouth: 18.385 mm
+- Finger transverse envelope: 23.385 mm; axial pad height: 18 mm
+- Grasp centre: 59 mm from tube body-bottom datum; nominal 7 mm cap-interface gap
 
 **Actuation**:
-- Synchronized finger motion (preserved from Panda)
-- Opening range: TBD (must accommodate 16.5mm cap diameter)
-- Closing force: Configurable, must secure tube without crushing
+- Synchronized fingers (the design preserves the existing Panda synchronization interface)
+- Opening reference: opposing groove vertex-plane separation
+- Design grasp opening: 18.385 mm; maximum opening: 25 mm
+- Symmetric travel from max to grasp opening: 3.308 mm per finger
+- Force values remain tunable simulation estimates, not validated crush-safe limits
 
 **Design Constraints**:
-- Must fit between adjacent tubes in rack
-- Must provide stable grasp on 13mm tube body
-- Must accommodate 16.5mm cap diameter
-- Must allow insertion into rack holes
+- Nominal projected clearance to a neighboring tube at 22 mm pitch: 3.808 mm
+- Full hand/adapter sweep and cap interference require CAD validation
+- See `docs/design/gripper_design.md` and `docs/design/geometric_analysis.md`
 
-**Status**: Detailed geometry deferred to Phase 1
+**Status**: Mechanical design candidate documented; physical fit and grasp validation remain open.
 
 ## 5. Object Specification
 
 ### 5.1 BD Vacutainer 13×75mm Tubes
 
-**Provisional Reference Dimensions** (assumptions; specific catalog number and manufacturer datasheet verification pending):
+**Representative Reference**: BD Vacutainer catalog 367841, K2EDTA, nominal 13 × 75 mm family. The BD page identifies the product; capped envelope values use secondary family documentation pending a matching manufacturer drawing. See `docs/design/tube_design.md`.
 - Body outer diameter: 13.0 mm
 - Body length: 75.0 mm
 - Cap outer diameter: 16.5 mm
@@ -142,8 +144,7 @@ Develop a complete physics-based healthcare laboratory sample-handling and sorti
 4. **Green cap**: Lithium heparin
 
 **Modeling**:
-- Cap and body form single rigid body (Version 1)
-- Two collision geoms on one body: cylinder (body), cylinder/capsule (cap)
+- Cap and body are separate collision geoms attached to one independent rigid body with one free joint
 - Visual geometry distinguishes cap and body
 - Collision geometry uses simplified cylinders
 - Each tube is independent dynamic object
@@ -170,34 +171,18 @@ Develop a complete physics-based healthcare laboratory sample-handling and sorti
 
 ### 6.3 Rack Geometry
 
-**Hole Diameter**:
-- Tube body diameter: 13.0 mm
-- Minimum clearance: 0.5 mm radial (TUNABLE, requires Phase 1 validation)
-- Hole diameter: 14.0 mm (DERIVED)
-- **Tolerance Note**: Combined tolerance budget (gripper positioning, tube straightness, angular misalignment) must be verified in Phase 1 to confirm 0.5mm clearance suffices for blind insertion over 40mm depth.
+**Aperture**: Square 16 mm opening on 22 mm pitch (design candidate). Conservative inscribed radial clearance around the provisional 13 mm body is 1.5 mm. Composite collision comprises perimeter rails, inter-opening webs and separate support pads; no collision plate spans an aperture.
 
 **Hole Depth**:
 - Insertion depth: 40 mm (tube supported, cap visible) (TUNABLE)
 - Bottom clearance: 5 mm
 - Total hole depth: 45 mm (DERIVED)
 
-**Hole Center Spacing**:
-- **Status**: DEFERRED to Phase 1
-- **Reason**: Depends on complete gripper envelope analysis
-- **Constraints**: Must accommodate 16.5mm cap + gripper fingers + clearance
+**Hole Center Spacing**: 22 mm candidate. Nominal adjacent cap clearance is 5.5 mm; projected gripper-to-neighbor-body gap is 3.808 mm. These static calculations do not prove swept access.
 
-**Geometric Analysis Required** (Phase 1):
-- Gripper fingertip thickness
-- Gripper jaw opening at cap height
-- Complete gripper envelope during actuation
-- Clearance for neighbor avoidance
-- Derivation of minimum safe spacing
+Geometric calculations and assumptions are recorded in `docs/design/geometric_analysis.md`.
 
-**Insertion Tolerances** (TUNABLE):
-- Transport tilt: ±5° acceptable during motion
-- Pre-insertion alignment: ±2° required
-- Final insertion: ±1° for successful insertion
-- Lateral alignment: ±0.5 mm
+**Insertion Budget Candidate**: `0.5 mm + 40 mm * tan(1 deg) = 1.1982 mm`, versus 1.5 mm radial clearance, leaving 0.3018 mm arithmetic margin. This two-term budget uses assumptions and is not physically validated. The earlier 14 mm round-hole candidate fails the same budget.
 
 **Rack Material**:
 - Material: Rigid plastic or metal
@@ -219,18 +204,13 @@ Develop a complete physics-based healthcare laboratory sample-handling and sorti
 
 ### 7.2 Layout
 
-**Coordinate System**:
-- Origin: Robot base center
-- X-axis: Forward (into workspace)
-- Y-axis: Left
-- Z-axis: Up
+**Coordinate System**: Right-handed W at the Panda base mounting-plane centre, +X forward, +Y left, +Z up. Table, rack, hand and TCP datums are defined in `docs/design/coordinate_frames.md` and `configs/layout.yaml`. Rack locations remain provisional; reachability is a Phase 2 check.
 
 **Component Positions** (TUNABLE):
-- Input rack: TBD (within reachable workspace)
-- Output racks: TBD (arranged for efficient access)
-- Robot base: Fixed at origin
+- Input and output rack frame positions: defined provisionally in `configs/layout.yaml`
+- Robot base: fixed at W origin; reachability remains a Phase 2 check
 
-**Reachability Verification** (Phase 1):
+**Reachability Verification** (Phase 2):
 - All rack positions within Panda workspace
 - Collision-free trajectories available
 - Comfortable joint configurations (avoid singularities)
@@ -646,7 +626,7 @@ See `docs/limitations.md` for comprehensive list.
 - Tube mass and inertia values are estimates
 - Friction coefficients are typical values
 - Control gains require empirical tuning
-- Rack spacing TBD pending gripper analysis
+- Rack pitch candidate: 22 mm; see `docs/design/rack_design.md` for assumptions and unvalidated clearances
 
 ## 18. Future Extensions
 

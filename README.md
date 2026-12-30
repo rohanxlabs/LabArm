@@ -202,4 +202,4 @@ LabArm: Physics-based Healthcare Laboratory Sample-Handling Simulation
 
 ---
 
-**Current Status**: Phase 0 (Foundation) — Specification complete, implementation begins Phase 1
+**Current Status**: Phase 1 accepted as the provisional simulation baseline; Phase 2 is next

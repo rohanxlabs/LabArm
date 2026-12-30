@@ -1,122 +1,24 @@
-# BD Vacutainer 13×75mm Tube Design
+# Representative Tube Design
 
-## 1. Reference Specifications
+## Reference and traceability
 
-**Product**: BD Vacutainer blood collection tube, 13×75mm  
-**Catalog Number**: TBD (identify specific variant)
+Representative reference: BD Vacutainer catalog 367841, K2EDTA, nominal 13 × 75 mm family. The BD product page is the primary source for product identity and nominal family; it does not provide the capped mechanical drawing needed to certify all geometry here. A SEBIA MiniCap guide gives secondary family values of 13 mm body diameter, 75 mm body length, 16.5 mm capped diameter and 81 mm overall length. See [`geometric_analysis.md`](geometric_analysis.md) for direct links and derived calculations.
 
-## 2. Provisional Reference Dimensions
+| Dimension | Model value | Provenance |
+|---|---:|---|
+| Body outer diameter | 13.0 mm | ASSUMED nominal family value, manufacturer drawing pending |
+| Body length | 75.0 mm | ASSUMED nominal family value, manufacturer drawing pending |
+| Cap outside diameter | 16.5 mm | PROVISIONAL secondary family reference |
+| Capped overall length | 81.0 mm | PROVISIONAL secondary family reference |
+| Cap height | 6.0 mm | DERIVED from 81−75 mm |
+| Body wall | 1.0 mm | ASSUMED; not used to model hollow shell collision |
 
-The values below are assumptions for a generic BD Vacutainer 13×75 mm class tube. The exact catalog number and manufacturer datasheet have not been identified, so these dimensions are not yet verified for a specific product.
+These dimensions do not assert that every simulated category maps to the same BD SKU. No manufacturer mechanical drawing was available in this pass, so the dimensions remain provisional rather than being presented as confirmed specifications.
 
-Provisional simulation reference values (manufacturer datasheet traceability pending):
+## Rigid body and mass model
 
-| Parameter | Value | Unit | Provenance |
-|-----------|-------|------|------------|
-| Body outer diameter | 13.0 | mm | ASSUMED (datasheet traceability pending) |
-| Body length | 75.0 | mm | ASSUMED (datasheet traceability pending) |
-| Cap outer diameter | 16.5 | mm | ASSUMED (datasheet traceability pending) |
-| Overall capped length | 81.0 | mm | ASSUMED (datasheet traceability pending) |
-| Cap height | 6.0 | mm | DERIVED (81 - 75) |
+The body and cap are separate coaxial cylinder collision geometries on **one independent dynamic rigid body with one free joint**. No constraint attaches the tube to the gripper. The body frame origin is the body bottom centre; +Z points toward the cap. Collision geom centres are z=37.5 mm (body) and z=78 mm (cap).
 
-## 3. Physical Properties (ASSUMED)
+Total empty mass 8 g is ASSUMED. It is allocated using one effective density over the two solid-cylinder collision volumes, yielding body 7.08670 g, cap 0.91330 g, COM z=42.1236 mm and diagonal inertia about COM `[4.74205e-6, 4.74205e-6, 1.80787e-7] kg m²`. These are DERIVED from the explicitly approximate collision-volume model, not measured material properties or manufacturer values. Formulae are in [`geometric_analysis.md`](geometric_analysis.md) and executable in `tubesim.mechanical`.
 
-| Parameter | Value | Unit | Provenance |
-|-----------|-------|------|------------|
-| Total mass | 8.0 | g | ASSUMED (empty tube + cap) |
-| Body material | Polypropylene | - | ASSUMED |
-| Body wall thickness | 1.0 | mm | ASSUMED |
-| Cap material | Rubber/elastomer | - | ASSUMED |
-| Density | Computed | kg/m³ | DERIVED from mass/geometry |
-
-**Note**: Mass and inertia are simulation estimates. Real tubes may differ.
-
-## 4. Contact Properties (ASSUMED)
-
-| Parameter | Value | Provenance |
-|-----------|-------|------------|
-| Sliding friction (plastic-plastic) | 0.6 | ASSUMED |
-| Torsional friction | 0.005 | ASSUMED |
-| Rolling friction | 0.0001 | ASSUMED |
-| Contact impedance (`solimp`) | `[0.9, 0.95, 0.001, 0.5, 2.0]` | TUNABLE |
-| Contact reference (`solref`) | `[0.02, 1.0]` | TUNABLE |
-
-## 5. Tube Categories (Simulated)
-
-| Category | Cap Color | Additive | Use Case (Simulated) |
-|----------|-----------|----------|----------------------|
-| LAVENDER | Lavender/Purple | EDTA | General hematology |
-| LIGHT_BLUE | Light Blue | Sodium Citrate | Coagulation studies |
-| RED | Red | None | Serum chemistry |
-| GREEN | Green | Lithium Heparin | Plasma chemistry |
-
-**Visual Distinction**: Cap color only (body transparent or white)
-
-## 6. MuJoCo Model Structure
-
-### 6.1 Single Rigid Body (Version 1)
-
-**Modeling Choice**: Cap and body as one rigid body
-- Simplifies manipulation
-- Avoids cap-body joint complexity
-- Sufficient for Version 1 sorting task
-
-### 6.2 Geometry
-
-**Visual Geometry**:
-- Body: Cylinder (13mm diameter, 75mm length)
-- Cap: Cylinder (16.5mm diameter, 6mm height)
-- Cap color distinguishes categories
-
-**Collision Geometry**:
-- Two collision geoms attached to single rigid body:
-  - Geom 1: Cylinder (body, 13mm diameter, 75mm length)
-  - Geom 2: Cylinder or capsule (cap, 16.5mm diameter, 6mm height)
-- Both geoms share the rigid body's mass and inertia
-- Simplified compared to visual geometry
-- Balance accuracy vs. computational cost
-
-### 6.3 Inertia Computation
-
-**Body Inertia** (solid cylinder approximation):
-```
-Ixx = (1/12) * m * L² + (1/4) * m * r²
-Iyy = Ixx
-Izz = (1/2) * m * r²
-```
-Where:
-- m = mass
-- L = length (tube axis)
-- r = radius
-
-**Cap Contribution**: Included in total mass, uniform distribution assumed
-
-## 7. Implementation Tasks (Phase 2)
-
-- [ ] Create tube builder module (`tubesim.model.tube_builder`)
-- [ ] Implement cylinder geometry generation
-- [ ] Compute inertia from dimensions and mass
-- [ ] Assign material properties from configuration
-- [ ] Generate visual geometry with category-specific cap colors
-- [ ] Generate collision geometry (simplified)
-- [ ] Validate tube rolls and responds to gravity correctly
-
-## 8. Validation Criteria
-
-- [ ] Tube dimensions match specification (13mm body, 16.5mm cap, 81mm total)
-- [ ] Mass and inertia reasonable (tube behaves naturally)
-- [ ] Contact dynamics realistic (friction prevents sliding on table)
-- [ ] Visual appearance correct (distinguishable categories)
-- [ ] No interpenetration or instability
-
-## 9. Future Extensions
-
-**Version 2** (Post-Phase 9):
-- Detailed cap closure mechanism (threads, rubber seal)
-- Separate cap and body with joint
-- Filled tubes with liquid dynamics
-- Deformable cap model
-
----
-
-**Status**: Phase 0 — Specification complete; implementation in Phase 2
+Material identity, mass split, tube wall construction, filled contents and contact coefficients remain simplified assumptions. The scope is empty-tube simulation geometry.

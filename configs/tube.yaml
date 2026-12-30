@@ -1,162 +1,60 @@
-# LabArm Tube Configuration
-# BD Vacutainer 13×75mm blood collection tubes
-
+# Representative tube configuration; geometry is provisional pending exact drawing.
 tube:
-  # Tube model type
-  model_type: "rigid_body"  # Version 1: cap and body as single rigid body
-
-  # Reference product
-  product_name: "BD Vacutainer 13×75mm"
-  catalog_number: "TBD"  # (Identify specific variant)
+  model_type: rigid_body
+  product_name: "BD Vacutainer 367841 K2EDTA, nominal 13 x 75 mm family"
+  catalog_number: "367841"
+  manufacturer_source: "https://www.bd.com/en-us/products-and-solutions/products/product-page.367841"
+  capped_envelope_source: "https://imda.moh.gov.vn/documents/10182/71456968/upload_00011849_1753956660230.pdf?fileId=71515670&version=1.0#page=17"
+  source_note: "BD identifies the product/family; capped envelope values are secondary references pending matching BD mechanical drawing."
 
 dimensions:
-  # Provisional reference dimensions; exact catalog/datasheet verification is pending.
-
-  # Tube body
-  body_diameter: 0.013  # m (ASSUMED - catalog/datasheet traceability pending)
-  body_length: 0.075  # m (ASSUMED - catalog/datasheet traceability pending)
-  body_wall_thickness: 0.001  # m (ASSUMED)
-
-  # Cap
-  cap_diameter: 0.0165  # m (ASSUMED - catalog/datasheet traceability pending)
-  cap_height: 0.006  # m (DERIVED: 0.081 - 0.075)
-
-  # Overall
-  total_length: 0.081  # m (ASSUMED - catalog/datasheet traceability pending)
+  body_diameter: 0.013       # m, ASSUMED nominal family size; exact drawing pending
+  body_length: 0.075         # m, ASSUMED nominal family size; exact drawing pending
+  body_wall_thickness: 0.001 # m, ASSUMED; collision body is a solid cylinder
+  cap_diameter: 0.0165       # m, PROVISIONAL secondary family reference
+  cap_height: 0.006          # m, DERIVED: 0.081 - 0.075
+  total_length: 0.081        # m, PROVISIONAL secondary family reference
 
 physical_properties:
-  # Mass and inertia (ASSUMED - empty tube)
-
-  # Total mass (tube body + cap, empty)
-  mass: 0.008  # kg (ASSUMED - 8 grams typical for empty tube)
-
-  # Center of mass offset from geometric center
-  # [x, y, z] in body frame (z along tube axis)
-  com_offset: [0.0, 0.0, 0.0]  # m (ASSUMED - symmetric)
-
-  # Moment of inertia
-  # Computed from cylindrical model (DERIVED)
-  # Actual computation in tube_builder.py using cylinder formula
-  inertia_model: "solid_cylinder"
-
-  # Material density (DERIVED from mass and geometry)
-  # Computed in tube_builder.py
-  density: null  # kg/m³ (DERIVED - computed from mass/volume)
+  mass: 0.008 # kg, ASSUMED empty tube + cap
+  body_mass: 0.00708669671873362 # kg, DERIVED effective-density allocation
+  cap_mass: 0.00091330328126638 # kg, DERIVED effective-density allocation
+  com_offset: [0.0, 0.0, 0.0421235978614111] # m from body-bottom frame origin
+  inertia_model: "two_solid_cylinders_parallel_axis"
+  inertia_com: [4.74204710661193e-6, 4.74204710661193e-6, 1.80787320473844e-7] # kg m^2
+  effective_density: 711.87869852754 # kg/m^3, DERIVED collision-volume density
+  mass_model_assumption: "uniform effective density over two coaxial solid-cylinder collision volumes; not measured part inertia"
+  body_frame_origin: "body bottom centre; +Z toward cap"
 
 materials:
-  # Tube body material
-  body_material:
-    name: "polypropylene"  # (ASSUMED)
-    color: [0.95, 0.95, 0.95, 0.8]  # RGBA (white/clear, semi-transparent)
-    shininess: 0.5
-
-  # Cap material (varies by category)
-  cap_material:
-    name: "rubber_elastomer"  # (ASSUMED)
-    shininess: 0.3
-    # Color set per category below
+  body_material: {name: polypropylene_assumption, color: [0.95, 0.95, 0.95, 0.8], shininess: 0.5}
+  cap_material: {name: elastomer_assumption, shininess: 0.3}
 
 visual:
-  # Visual geometry for rendering
-  # Number of segments for smooth cylinder rendering
-  segments: 32  # (Higher = smoother)
-
-  # Visual geometry matches collision: separate body and cap cylinders
-  body_visual:
-    type: "cylinder"
-    segments: 32
-
-  cap_visual:
-    type: "cylinder"
-    segments: 16
+  segments: 32
+  body_visual: {type: cylinder, segments: 32}
+  cap_visual: {type: cylinder, segments: 16}
 
 contact_properties:
-  # MuJoCo friction pyramid and contact impedance parameters
-
-  # Tube-gripper contact (ASSUMED - plastic-elastomer)
-  gripper:
-    friction_slide: 0.6  # (ASSUMED)
-    friction_torsion: 0.005  # (ASSUMED)
-    friction_roll: 0.0001  # (ASSUMED)
-    solimp: [0.9, 0.95, 0.001, 0.5, 2.0]
-    solref: [0.02, 1.0]
-
-  # Tube-rack contact (ASSUMED - plastic-plastic)
-  rack:
-    friction_slide: 0.6  # (ASSUMED)
-    friction_torsion: 0.005  # (ASSUMED)
-    friction_roll: 0.0001  # (ASSUMED)
-    solimp: [0.9, 0.95, 0.001, 0.5, 2.0]
-    solref: [0.02, 1.0]
-
-  # Tube-table contact (ASSUMED - plastic-laminate)
-  table:
-    friction_slide: 0.4  # (ASSUMED)
-    friction_torsion: 0.004  # (ASSUMED)
-    friction_roll: 0.0001  # (ASSUMED)
-    solimp: [0.9, 0.95, 0.001, 0.5, 2.0]
-    solref: [0.02, 1.0]
+  provenance: ASSUMED_initial_simulation_estimate
+  gripper: {friction_slide: 0.6, friction_torsion: 0.005, friction_roll: 0.0001,
+            solimp: [0.9, 0.95, 0.001, 0.5, 2.0], solref: [0.02, 1.0]}
+  rack: {friction_slide: 0.6, friction_torsion: 0.005, friction_roll: 0.0001,
+         solimp: [0.9, 0.95, 0.001, 0.5, 2.0], solref: [0.02, 1.0]}
+  table: {friction_slide: 0.4, friction_torsion: 0.004, friction_roll: 0.0001,
+          solimp: [0.9, 0.95, 0.001, 0.5, 2.0], solref: [0.02, 1.0]}
 
 categories:
-  # Tube categories (simulated)
-  # Cap colors distinguish categories
-
-  LAVENDER:
-    name: "EDTA"
-    description: "Lavender cap - EDTA anticoagulant"
-    cap_color: [0.6, 0.4, 0.8, 1.0]  # RGBA (lavender/purple)
-
-  LIGHT_BLUE:
-    name: "Citrate"
-    description: "Light blue cap - Sodium citrate"
-    cap_color: [0.4, 0.7, 0.9, 1.0]  # RGBA (light blue)
-
-  RED:
-    name: "Serum"
-    description: "Red cap - No additive (serum)"
-    cap_color: [0.8, 0.1, 0.1, 1.0]  # RGBA (red)
-
-  GREEN:
-    name: "Heparin"
-    description: "Green cap - Lithium heparin"
-    cap_color: [0.2, 0.7, 0.2, 1.0]  # RGBA (green)
+  LAVENDER: {name: EDTA, description: "Lavender cap - EDTA anticoagulant", cap_color: [0.6, 0.4, 0.8, 1.0]}
+  LIGHT_BLUE: {name: Citrate, description: "Light blue cap - sodium citrate", cap_color: [0.4, 0.7, 0.9, 1.0]}
+  RED: {name: Serum, description: "Red cap - no additive", cap_color: [0.8, 0.1, 0.1, 1.0]}
+  GREEN: {name: Heparin, description: "Green cap - lithium heparin", cap_color: [0.2, 0.7, 0.2, 1.0]}
 
 collision:
-  # Collision geometry structure
-  # Tube body has TWO collision geoms on ONE rigid body:
-  #   - Geom 1: Body cylinder (13mm diameter, 75mm length)
-  #   - Geom 2: Cap cylinder (16.5mm diameter, 6mm height)
-  # Both geoms share the rigid body's mass and inertia
+  rigid_body: "one independent dynamic body with one free joint"
+  body_geom: {type: cylinder, diameter: 0.013, length: 0.075, center_z: 0.0375}
+  cap_geom: {type: cylinder, diameter: 0.0165, length: 0.006, center_z: 0.078}
+  body_and_cap_share_body: true
 
-  # Body collision geom
-  body_geom:
-    type: "cylinder"
-    diameter: 0.013  # m (body diameter)
-    length: 0.075  # m (body length)
-
-  # Cap collision geom
-  cap_geom:
-    type: "cylinder"
-    diameter: 0.0165  # m (cap diameter)
-    height: 0.006  # m (cap height)
-
-# Tube count for sorting task
-tube_count: 8  # (Fills 2×4 input rack)
-
-# Category distribution for benchmark episodes
-# Format: {category: count}
-category_distribution:
-  LAVENDER: 2
-  LIGHT_BLUE: 2
-  RED: 2
-  GREEN: 2
-
-# Provenance Summary:
-# - Body diameter, length, cap diameter, total length: ASSUMED (manufacturer datasheet traceability pending)
-# - Cap height: DERIVED (total - body length)
-# - Mass: ASSUMED (typical empty tube, requires validation)
-# - Inertia: DERIVED (computed from cylindrical model)
-# - Density: DERIVED (from mass and geometry)
-# - Friction coefficients: ASSUMED (typical plastic/elastomer values)
-# - Contact stiffness/damping: TUNABLE (MuJoCo solver parameters)
-# - Material properties: ASSUMED (typical polypropylene/rubber)
+tube_count: 8
+category_distribution: {LAVENDER: 2, LIGHT_BLUE: 2, RED: 2, GREEN: 2}

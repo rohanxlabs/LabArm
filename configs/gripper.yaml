@@ -1,123 +1,60 @@
-# LabArm Gripper Configuration
-# Custom V-groove parallel-jaw gripper
-
+# Custom parallel-jaw V-groove geometry; control/contact values remain estimates.
 gripper:
-  # Gripper type
-  type: "parallel_jaw_v_groove"
-
-  # Number of finger DOF (prismatic joints)
-  finger_dof: 2  # (synchronized via constraint)
-
-  # Finger synchronization
-  # Preserve Panda gripper synchronization mechanism
+  type: parallel_jaw_v_groove
+  finger_dof: 2
   synchronized: true
+  opening_reference: "distance between opposing groove vertex planes"
 
 actuation:
-  # Maximum gripper opening (finger separation)
-  # TO BE DETERMINED in Phase 1 based on cap diameter (16.5mm)
-  max_opening: 0.025  # m (TBD Phase 1 - must accommodate 16.5mm caps)
-
-  # Minimum gripper opening (closed position)
-  min_opening: 0.000  # m (fully closed)
-
-  # Gripper opening/closing velocity
-  velocity: 0.05  # m/s (TUNABLE)
-
-  # Maximum gripper force
-  max_force: 20.0  # N (TUNABLE - must secure tube without crushing)
-
-  # Force control mode
-  # Options: "position", "force"
-  control_mode: "position"  # (Phase 1-7)
+  max_opening: 0.025 # m, TUNABLE; 8.5 mm gross allowance over provisional cap diameter
+  min_opening: 0.0 # m, configuration travel limit (not the tube grasp opening)
+  design_grasp_opening: 0.0183847763108502 # m, DERIVED
+  travel_total: 0.0066152236891498 # m, DERIVED from max - design opening
+  travel_per_finger: 0.0033076118445749 # m, DERIVED symmetric stroke
+  velocity: 0.05 # m/s, TUNABLE
+  max_force: 20.0 # N, TUNABLE; not physically validated as crush-safe
+  control_mode: position
 
 v_groove_geometry:
-  # V-groove fingertip parameters
-  # TO BE DETERMINED in Phase 1 through geometric analysis
-
-  # Groove angle (degrees)
-  # Smaller angle = deeper V, more constraint
-  groove_angle: null  # deg (TBD Phase 1)
-
-  # Groove depth (how far tube sinks into groove)
-  groove_depth: null  # m (TBD Phase 1)
-
-  # Fingertip thickness at tube contact height
-  fingertip_thickness: null  # m (TBD Phase 1 - affects rack spacing)
-
-  # Fingertip length (contact patch extent along tube axis)
-  fingertip_length: null  # m (TBD Phase 1)
-
-  # Fingertip mesh file paths (STL)
-  mesh_left: "assets/meshes/fingertips/v_groove_left.stl"  # (Phase 1)
-  mesh_right: "assets/meshes/fingertips/v_groove_right.stl"  # (Phase 1)
+  groove_angle: 90.0 # deg, ASSUMED design choice
+  tube_reference_diameter: 0.013 # m, PROVISIONAL nominal tube family dimension
+  groove_depth: 0.0091923881554251 # m, DERIVED R/sin(45 deg)
+  groove_mouth_width: 0.0183847763108502 # m, DERIVED
+  fingertip_margin_each_side: 0.0025 # m, ASSUMED
+  fingertip_thickness: 0.0233847763108502 # m, DERIVED transverse envelope
+  fingertip_projection_from_vertex: 0.012 # m, ASSUMED backing depth
+  total_finger_projection: 0.0211923881554251 # m, DERIVED
+  fingertip_length: 0.018 # m along tube axis, ASSUMED
+  grasp_center_from_body_bottom: 0.059 # m, ASSUMED; pad span 0.050..0.068
+  cap_interface_clearance: 0.007 # m, ASSUMED nominal vertical separation
+  mesh_left: assets/meshes/fingertips/v_groove_left.stl
+  mesh_right: assets/meshes/fingertips/v_groove_right.stl
+  collision_representation: "explicit planar V faces and backing boxes; STL is visual only, never convex-hull collision"
 
 contact_properties:
-  # Gripper-tube contact properties (ASSUMED)
-
-  # MuJoCo friction pyramid: [mu_slide, mu_torsion, mu_roll]
-  # Elastomer-plastic contact (high friction for secure grasp)
-  friction_slide: 0.8  # (ASSUMED - tangential sliding)
-  friction_torsion: 0.01  # (ASSUMED - torsional resistance)
-  friction_roll: 0.0001  # (ASSUMED - rolling resistance)
-
-  # MuJoCo contact impedance (solimp)
-  solimp: [0.9, 0.95, 0.001, 0.5, 2.0]  # (TUNABLE)
-
-  # MuJoCo contact reference (solref) - [timeconst, dampratio]
-  # Slightly stiffer than default for secure grasp
-  solref: [0.015, 1.0]  # (TUNABLE)
+  provenance: ASSUMED_initial_simulation_estimate
+  friction_slide: 0.8
+  friction_torsion: 0.01
+  friction_roll: 0.0001
+  solimp: [0.9, 0.95, 0.001, 0.5, 2.0]
+  solref: [0.015, 1.0]
 
 material:
-  # Fingertip material properties
-
-  # Material name
-  material_name: "gripper_elastomer"
-
-  # Visual properties
-  color: [0.2, 0.2, 0.2, 1.0]  # RGBA (dark gray, opaque)
-  shininess: 0.3  # (low shininess for rubber)
-
-  # Physical properties (simulated)
-  density: 1200.0  # kg/m³ (ASSUMED - rubber/elastomer)
+  material_name: elastomer_estimate
+  color: [0.2, 0.2, 0.2, 1.0]
+  shininess: 0.3
+  density: 1200.0 # kg/m^3, ASSUMED
 
 grasp_monitoring:
-  # Grasp stability detection parameters (TUNABLE)
-
-  # Minimum contact count for stable grasp
-  min_contacts: 2  # (at least two contact points)
-
-  # Minimum contact force per contact
-  min_contact_force: 0.5  # N (TUNABLE)
-
-  # Maximum time to establish grasp
-  grasp_timeout: 2.0  # s (TUNABLE)
-
-  # Grasp stability verification period
-  stability_duration: 0.5  # s (TUNABLE - hold stable for this duration)
-
-  # Maximum force before crushing warning
-  max_safe_force: 15.0  # N (TUNABLE - avoid tube damage)
+  min_contacts: 2
+  min_contact_force: 0.5 # N, TUNABLE
+  grasp_timeout: 2.0 # s, TUNABLE
+  stability_duration: 0.5 # s, TUNABLE
+  max_safe_force: 15.0 # N, TUNABLE and unvalidated
 
 envelope:
-  # Complete gripper envelope dimensions
-  # TO BE COMPUTED in Phase 1 from V-groove geometry and actuation range
-
-  # Maximum width when grasping tube (at tube body height)
-  width_at_tube_body: null  # m (TBD Phase 1 - affects rack spacing)
-
-  # Maximum width at cap height
-  width_at_cap: null  # m (TBD Phase 1)
-
-  # Gripper depth (finger length)
-  depth: null  # m (TBD Phase 1)
-
-  # Gripper height
-  height: null  # m (TBD Phase 1)
-
-# Provenance Summary:
-# - V-groove geometry: TBD Phase 1 (requires design and analysis)
-# - Actuation limits: TBD Phase 1 (must accommodate 16.5mm caps)
-# - Contact friction: ASSUMED (typical elastomer-plastic values)
-# - Grasp monitoring thresholds: TUNABLE (Phase 4 empirical tuning)
-# - Envelope dimensions: TBD Phase 1 (critical for rack spacing derivation)
-# - Control parameters: TUNABLE (Phase 4 empirical tuning)
+  width_at_tube_body: 0.0233847763108502 # m, DERIVED transverse envelope
+  width_at_cap: 0.025 # m, maximum vertex-plane opening reference
+  depth: 0.0211923881554251 # m, DERIVED
+  height: 0.018 # m along tube axis, ASSUMED
+  cap_clearance_in_grasp_pose: 0.007 # m, ASSUMED

@@ -1,151 +1,66 @@
-# LabArm Rack Configuration
-# Input and output rack specifications
-
+# Parametric racks. Each aperture remains open through the guide depth.
 racks:
-  # Input rack configuration
-  input:
-    name: "input_rack"
-    type: "2x4"  # 2 rows × 4 columns
-    rows: 2
-    columns: 4
-    total_holes: 8
-    
-    # Initial state
-    initial_state: "filled"  # All holes filled with random tubes
-  
-  # Output racks configuration (one per category)
+  input: {name: input_rack, rows: 2, columns: 4, total_holes: 8, initial_state: filled}
   outputs:
-    - name: "output_lavender"
-      category: "LAVENDER"
-      type: "1x4"
-      rows: 1
-      columns: 4
-      total_holes: 4
-      initial_state: "empty"
-    
-    - name: "output_light_blue"
-      category: "LIGHT_BLUE"
-      type: "1x4"
-      rows: 1
-      columns: 4
-      total_holes: 4
-      initial_state: "empty"
-    
-    - name: "output_red"
-      category: "RED"
-      type: "1x4"
-      rows: 1
-      columns: 4
-      total_holes: 4
-      initial_state: "empty"
-    
-    - name: "output_green"
-      category: "GREEN"
-      type: "1x4"
-      rows: 1
-      columns: 4
-      total_holes: 4
-      initial_state: "empty"
-
-hole_geometry:
-  # Hole diameter (DERIVED from tube dimensions)
-  # Tube body: 13.0mm + radial clearance
-  diameter: 0.014  # m (DERIVED: 13.0mm + 2×0.5mm clearance)
-  
-  # Radial clearance for insertion
-  radial_clearance: 0.0005  # m (0.5mm) (TUNABLE)
-  
-  # Hole depth
-  # Tube insertion depth + bottom clearance
-  insertion_depth: 0.040  # m (40mm - tube supported, cap visible) (TUNABLE)
-  bottom_clearance: 0.005  # m (5mm) (DERIVED)
-  total_depth: 0.045  # m (DERIVED: 40 + 5)
-  
-  # Hole spacing (center-to-center)
-  # ⚠️ STATUS: TBD Phase 1 - Requires gripper envelope analysis
-  # Must accommodate: max(cap_diameter + clearance, gripper_envelope + clearance)
-  spacing: null  # m (TBD Phase 1 - depends on gripper geometry)
-  
-  # Provisional spacing (not finalized)
-  # Based on cap diameter only (16.5mm + 2.0mm clearance = 18.5mm)
-  # May need to increase based on gripper envelope
-  provisional_spacing: 0.020  # m (20mm) (PROVISIONAL - subject to change)
-  
-  # Minimum clearance between adjacent caps
-  min_cap_clearance: 0.002  # m (2mm) (ASSUMED)
-
-structure:
-  # Rack base dimensions
-  base_thickness: 0.010  # m (10mm) (TUNABLE)
-  
-  # Rack wall thickness (around holes)
-  wall_thickness: 0.003  # m (3mm) (TUNABLE)
-  
-  # Rack material
-  material:
-    name: "rack_plastic"
-    color: [0.9, 0.9, 0.9, 1.0]  # RGBA (light gray, opaque)
-    shininess: 0.4
-    density: 1000.0  # kg/m³ (ASSUMED - rigid plastic)
-  
-  # Rack-table contact properties (ASSUMED)
-  friction_static: 0.5  # (ASSUMED)
-  friction_dynamic: 0.4  # (ASSUMED)
-  friction_rolling: 0.001  # (ASSUMED)
-  restitution: 0.2  # (ASSUMED)
-
-insertion_tolerances:
-  # Insertion alignment tolerances (TUNABLE)
-  
-  # Angular tolerances (degrees)
-  transport_tilt: 5.0  # deg (acceptable tilt during transport) (TUNABLE)
-  pre_insertion_alignment: 2.0  # deg (required before insertion attempt) (TUNABLE)
-  insertion_alignment: 1.0  # deg (required during insertion) (TUNABLE)
-  
-  # Lateral position tolerance
-  lateral_tolerance: 0.0005  # m (0.5mm from hole center) (TUNABLE)
-  
-  # Insertion velocity limits
-  max_insertion_velocity: 0.05  # m/s (50mm/s) (TUNABLE)
-  
-  # Force limits
-  max_insertion_force: 5.0  # N (TUNABLE)
-
+    - {name: output_lavender, category: LAVENDER, rows: 1, columns: 4, total_holes: 4}
+    - {name: output_light_blue, category: LIGHT_BLUE, rows: 1, columns: 4, total_holes: 4}
+    - {name: output_red, category: RED, rows: 1, columns: 4, total_holes: 4}
+    - {name: output_green, category: GREEN, rows: 1, columns: 4, total_holes: 4}
 geometry:
-  # Rack geometry generation method
-  # Options: "programmatic", "mesh"
-  generation_method: "programmatic"  # (Generated in rack_builder.py)
-  
-  # Hole definition method
-  # "implicit" = No collision inside hole volumes (preferred)
-  # "explicit" = Hollow cylinder geoms for each hole
-  hole_method: "implicit"
-
-# Geometric analysis requirements (Phase 1)
-geometric_analysis:
-  required: true
-  status: "PENDING"
-  
-  # Analysis inputs (from gripper design)
-  inputs_needed:
-    - "V-groove fingertip thickness"
-    - "Complete gripper envelope during actuation"
-    - "Gripper width when grasping 13mm tube body"
-    - "Gripper clearance around 16.5mm caps"
-  
-  # Analysis outputs (to be computed)
-  outputs_to_compute:
-    - "Minimum hole spacing constraint"
-    - "Gripper accessibility verification"
-    - "Neighbor collision check"
-  
-  # Decision to be made
-  decision: "Finalize hole spacing based on gripper envelope analysis"
-
-# Provenance Summary:
-# - Hole diameter: DERIVED (tube diameter + clearance)
-# - Hole depth: TUNABLE (insertion depth) and DERIVED (total depth)
-# - Hole spacing: TBD Phase 1 (requires gripper envelope analysis)
-# - Insertion tolerances: TUNABLE (Phase 5 empirical tuning)
-# - Material properties: ASSUMED (typical rigid plastic)
-# - Geometric analysis: REQUIRED in Phase 1 before finalization
+  aperture_shape: square
+  aperture_width: 0.016       # m, ASSUMED design candidate
+  pitch: 0.022                # m, DERIVED compatibility candidate
+  edge_margin: 0.005          # m, ASSUMED
+  web_width: 0.006            # m, DERIVED pitch - aperture
+  guide_depth: 0.045          # m below entrance, DERIVED 40 mm insertion + 5 mm clearance
+  insertion_depth: 0.040      # m, TUNABLE design target
+  bottom_clearance: 0.005     # m, DERIVED
+  wall_height: 0.045          # m, ASSUMED guide depth, from entrance down
+  floor_thickness: 0.003      # m, ASSUMED
+  collision_method: "explicit_composite_boxes"
+  collision_components:
+    - "perimeter rails around outside boundary"
+    - "inter-aperture row/column webs only between openings"
+    - "one isolated square support pad below each opening"
+    - "no plate across aperture and no convex-hull collision mesh"
+  visual_geometry: "separate perforated CAD/mesh may be used for appearance; collision uses boxes above"
+  material: {name: rigid_plastic_estimate, density: 1000.0, provenance: ASSUMED}
+hole_geometry:
+  shape: square
+  clear_width: 0.016 # m; candidate aperture width
+  inscribed_radial_clearance: 0.0015 # m, DERIVED around provisional 13 mm tube
+  insertion_depth: 0.040 # m
+  bottom_clearance: 0.005 # m
+  total_guide_depth: 0.045 # m
+  spacing: 0.022 # m centre pitch, design candidate
+structure:
+  edge_margin: 0.005 # m, ASSUMED
+  web_thickness: 0.006 # m, DERIVED pitch - aperture
+  base_thickness: 0.003 # m support pads, ASSUMED
+  wall_thickness: 0.006 # m inter-opening web, DERIVED
+clearances:
+  tube_body_diameter: 0.013  # m, PROVISIONAL
+  radial_clearance_inscribed: 0.0015 # m, DERIVED (16-13)/2, conservative for square aperture
+  cap_diameter: 0.0165        # m, PROVISIONAL
+  adjacent_cap_clearance: 0.0055 # m, DERIVED pitch - cap diameter
+  gripper_transverse_envelope: 0.0233847763108502 # m, DERIVED
+  neighbor_body_surface_gap: 0.0038076118445749 # m, DERIVED pitch - envelope/2 - body radius
+insertion_tolerance:
+  lateral_error: 0.0005       # m, ASSUMED budget input
+  angular_error: 0.0174532925199433 # rad (1 deg), ASSUMED budget input
+  insertion_depth: 0.040      # m
+  radial_clearance: 0.0015    # m, inscribed square clearance
+  equation: "lateral_error + insertion_depth * tan(insertion_angle) <= radial_clearance"
+  status: "ARITHMETIC_PASS_WITH_STATED_ASSUMPTIONS; NOT PHYSICALLY_VALIDATED"
+insertion_tolerances:
+  transport_tilt: 5.0 # deg, TUNABLE
+  pre_insertion_alignment: 2.0 # deg, TUNABLE
+  insertion_alignment: 1.0 # deg, ASSUMED budget input
+  lateral_tolerance: 0.0005 # m, ASSUMED budget input
+  max_insertion_velocity: 0.05 # m/s, TUNABLE
+  max_insertion_force: 5.0 # N, TUNABLE
+contact:
+  friction_static: 0.5 # ASSUMED
+  friction_dynamic: 0.4 # ASSUMED
+  friction_rolling: 0.001 # ASSUMED
+  restitution: 0.2 # ASSUMED

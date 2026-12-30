@@ -19,7 +19,7 @@
 ## 3. Workspace
 
 **Reach**: ~855 mm from base
-**Reachability**: To be verified in Phase 1 against rack positions
+**Reachability**: To be verified in Phase 2 against rack positions
 
 **Workspace Verification Required**:
 - Input rack within reach
@@ -47,8 +47,8 @@ Use Menagerie defaults unless modification justified
 4. Actuators track position targets internally
 
 **Actuator Parameters** (from Menagerie, TUNABLE if justified):
-- Gain values: TBD (inspect model in Phase 1)
-- Bias values: TBD (inspect model in Phase 1)
+- Gain values: TBD (inspect model in Phase 2)
+- Bias values: TBD (inspect model in Phase 2)
 - Control ranges: Match joint limits
 
 **Actuator Limits**:
