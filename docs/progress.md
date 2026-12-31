@@ -47,3 +47,29 @@ This phase validates arm approach motion only. Gripper actuation, grasping, tube
 ## Phases 4–9
 
 **Status:** PENDING — governed by `docs/phases.md` and the phase gate process.
+
+### Phase 4C - Single-Tube Functional Cycle (2026-12-31)
+
+**Status:** Functional cycle demonstrated repeatably; formal transport acceptance remains open.
+
+- Two fresh-state baseline runs completed pickup, transport, slot alignment, support contact,
+  release, settling, and retraction. Both placements passed their stage-specific checks, but
+  the composite test failed the transport endpoint checks: tube-position error 3.088 mm and
+  TCP-position error 3.025 mm, against unchanged 1.1 mm and 1 mm limits respectively.
+- The endpoint errors are measured after transport hold and before placement alignment. They
+  are retained as genuine transport metrics; placement subsequently aligns the measured tube
+  pose without changing the transport tolerances.
+- A single residual-based transport correction candidate reduced tube-position error to
+  0.0295 mm and TCP-position error to 0.232 mm. It was rejected because per-finger transport
+  force minima fell below the unchanged 0.10 N requirement (0.09814 N left, 0.09962 N right).
+  No correction was retained.
+- The focused integration test now records TCP position/orientation error immediately before
+  closure and separately after closure, settling, and the stability hold. Baseline measurements
+  were 0.8763 mm / 0.131 mrad before closure and 0.8763 mm / 0.131 mrad after the hold.
+- The baseline placement left the tube independent and in `output_lavender`: body-bottom
+  z 0.002993 m, horizontal center error 0.712 mm, minimum wall clearance 0.812 mm, and axis
+  tilt 0.447 mrad. Post-release motion was 0.086 mm; retraction moved the tube 0.00027 mm.
+  Support contact was present, no gripper contacts remained, and no unexpected contacts were
+  recorded.
+- The eight-tube workflow has not been implemented. Resolve transport endpoint accuracy while
+  preserving bilateral force acceptance before beginning that milestone.
