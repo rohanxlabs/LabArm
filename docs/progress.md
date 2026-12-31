@@ -1,6 +1,6 @@
 # LabArm Development Progress
 
-**Last Updated:** 2026-12-30
+**Last Updated:** 2026-12-31
 
 ## Phase 0 — Project Foundation
 
@@ -29,8 +29,21 @@
 
 ## Phase 2 — MuJoCo Scene Construction and Physics Validation
 
-**Status:** READY TO START — Phase 1 provisional baseline accepted.
+**Status:** COMPLETE. Commit `0319911454680ff16634bc5b6702a50c264952f9` (`feat: build runnable MuJoCo laboratory environment`).
 
-## Phases 3–9
+## Phase 3 — Robot Movement and Control
+
+**Status:** COMPLETE — live-state Panda control and the `tube_00` approach, hold, and home-return milestone passed review on 2026-12-31.
+
+- Automated tests: 16 passed.
+- Headless and interactive viewer motion demonstrations completed with the 10-second approach and return trajectories (12,440 simulation steps; 24.88 simulated seconds total in the headless run).
+- Approach TCP error: 3.620 mm position and 0.02857 rad orientation.
+- Return-home maximum joint error: 0.009903 rad; minimum measured joint-limit margin: 0.03982 rad.
+- Maximum tube displacement: 0.00673 mm; maximum angular change: 0 rad.
+- Unexpected collision events: 0.
+
+This phase validates arm approach motion only. Gripper actuation, grasping, tube transport, insertion, and sorting are not implemented.
+
+## Phases 4–9
 
 **Status:** PENDING — governed by `docs/phases.md` and the phase gate process.

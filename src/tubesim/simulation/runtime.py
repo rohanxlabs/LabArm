@@ -68,8 +68,29 @@ def run_headless(scene: SceneBundle, configs: dict[str, dict[str, Any]],
     return SmokeResult(steps, elapsed, contacts, deterministic)
 
 
+def run_headless_motion_demo(scene: SceneBundle,
+                             configs: dict[str, dict[str, Any]]):
+    """Run the complete approach/hold/home demonstration without a viewer."""
+    from tubesim.simulation.motion import execute_motion_demo
+
+    data = mujoco.MjData(scene.model)
+    return execute_motion_demo(scene, configs, data)
+
+
+def _report_motion_result(result: Any) -> None:
+    print(
+        f"Motion demo: target={result.target_position}; steps={result.steps}\n"
+        f"TCP error: position={result.position_error:.6g} m, "
+        f"orientation={result.orientation_error:.6g} rad\n"
+        f"Return-home max joint error={result.home_joint_error:.6g} rad\n"
+        f"Tube max change: translation={result.max_tube_translation:.6g} m, "
+        f"orientation={result.max_tube_orientation:.6g} rad\n"
+        f"Unexpected contact events={len(result.contact_events)}"
+    )
+
+
 def run_viewer(scene: SceneBundle, configs: dict[str, dict[str, Any]],
-               duration: float | None = None) -> None:
+               duration: float | None = None, motion_demo: bool = False) -> None:
     """Open the passive MuJoCo viewer; press R to reset or close the window to exit."""
     model = scene.model
     data = mujoco.MjData(model)
@@ -87,6 +108,26 @@ def run_viewer(scene: SceneBundle, configs: dict[str, dict[str, Any]],
         viewer.cam.distance = rendering["distance"]
         viewer.cam.elevation = rendering["elevation"]
         viewer.cam.azimuth = rendering["azimuth"]
+        if motion_demo:
+            from tubesim.simulation.motion import execute_motion_demo
+
+            render_fps = float(configs["simulation"]["rendering"]["fps"])
+            sync_interval = max(1, round(1.0 / (render_fps * model.opt.timestep)))
+            simulated_steps = 0
+
+            def step_and_render() -> None:
+                nonlocal simulated_steps
+                with viewer.lock():
+                    mujoco.mj_step(model, data)
+                simulated_steps += 1
+                if simulated_steps % sync_interval == 0:
+                    viewer.sync()
+
+            print("Viewer motion demo running: approach, hold, then return home", flush=True)
+            result = execute_motion_demo(scene, configs, data, step_and_render)
+            viewer.sync()
+            _report_motion_result(result)
+            return
         while viewer.is_running():
             tick = time.monotonic()
             if reset_requested.is_set():

@@ -19,21 +19,19 @@ control:
   # (dyntype=0, gaintype=0, biastype=1 in Menagerie model)
   
   # Velocity integration timestep for Mink output
-  velocity_integration_dt: 0.002  # s (matches simulation timestep)
+  velocity_integration_dt: 0.01  # s, five 0.002 s MuJoCo steps per 100 Hz IK update
   
-  # Actuator gain/bias parameters (VERIFY Phase 2 from Menagerie model)
-  # These are the internal actuator parameters, not external PD gains
-  # Format: [actuator1, ..., actuator7]
-  actuator_gains: []  # (VERIFY Phase 2 - inspect Menagerie model)
-  actuator_biases: []  # (VERIFY Phase 2 - inspect Menagerie model)
+  # Compiled Menagerie position-servo gains and bias layout (VERIFIED Phase 3)
+  actuator_gains: [4500.0, 4500.0, 3500.0, 3500.0, 2000.0, 2000.0, 2000.0]
+  actuator_velocity_damping: [450.0, 450.0, 350.0, 350.0, 200.0, 200.0, 200.0]
   
   # Maximum joint torques [joint1, ..., joint7]
   # Use Menagerie defaults unless modification justified
-  max_torques: [87.0, 87.0, 87.0, 87.0, 12.0, 12.0, 12.0]  # N⋅m (VERIFY Phase 2)
+  max_torques: [87.0, 87.0, 87.0, 87.0, 12.0, 12.0, 12.0]  # N⋅m (Menagerie actuator limits)
   
   # Joint velocity limits [joint1, ..., joint7]
   # Radians per second
-  max_velocities: [2.175, 2.175, 2.175, 2.175, 2.61, 2.61, 2.61]  # rad/s (VERIFY Phase 2)
+  max_velocities: [2.175, 2.175, 2.175, 2.175, 2.61, 2.61, 2.61]  # rad/s (VERIFIED model-family limits)
 
 workspace:
   # Robot reach (approximate)
@@ -41,18 +39,18 @@ workspace:
   
   # Nominal joint configuration (home position)
   # Format: [joint1, joint2, ..., joint7] in radians
-  home_position: [0.0, -0.785, 0.0, -2.356, 0.0, 1.571, 0.785]  # rad (VERIFY Phase 2)
+  home_position: [0.0, -0.785, 0.0, -2.356, 0.0, 1.571, 0.785]  # rad (VERIFIED valid compiled pose)
   
   # Joint limits [lower, upper] in radians
   # Use Menagerie values unless modification justified
   joint_limits:
-    joint1: [-2.8973, 2.8973]  # rad (VERIFY Phase 2)
-    joint2: [-1.7628, 1.7628]  # rad (VERIFY Phase 2)
-    joint3: [-2.8973, 2.8973]  # rad (VERIFY Phase 2)
-    joint4: [-3.0718, -0.0698]  # rad (VERIFY Phase 2)
-    joint5: [-2.8973, 2.8973]  # rad (VERIFY Phase 2)
-    joint6: [-0.0175, 3.7525]  # rad (VERIFY Phase 2)
-    joint7: [-2.8973, 2.8973]  # rad (VERIFY Phase 2)
+    joint1: [-2.8973, 2.8973]  # rad (VERIFIED against compiled Menagerie model)
+    joint2: [-1.7628, 1.7628]  # rad (VERIFIED against compiled Menagerie model)
+    joint3: [-2.8973, 2.8973]  # rad (VERIFIED against compiled Menagerie model)
+    joint4: [-3.0718, -0.0698]  # rad (VERIFIED against compiled Menagerie model)
+    joint5: [-2.8973, 2.8973]  # rad (VERIFIED against compiled Menagerie model)
+    joint6: [-0.0175, 3.7525]  # rad (VERIFIED against compiled Menagerie model)
+    joint7: [-2.8973, 2.8973]  # rad (VERIFIED against compiled Menagerie model)
 
 inverse_kinematics:
   # Mink IK solver configuration
@@ -72,7 +70,32 @@ inverse_kinematics:
   qp_solver: "daqp"  # (DEPENDENCY - pip-installable)
   
   # Joint limit buffer (stay this far from limits)
-  joint_limit_buffer: 0.1  # rad (TUNABLE)
+  joint_limit_buffer: 0.01  # rad (TUNABLE; applied to arm position targets)
+  damping: 0.0001  # (TUNABLE; Levenberg-Marquardt regularization)
+  position_cost: 1.0  # (TUNABLE; Mink Cartesian task weight)
+  orientation_cost: 1.0  # (TUNABLE; Mink Cartesian task weight)
+  posture_cost: 10.0  # (TUNABLE; tracks the checked joint-space reference)
+
+motion_demo:
+  selected_tube: tube_00
+  approach_clearance: 0.358 # m above configured tube grasp centre; collision-checked high approach
+  # Target pose and joint reference are derived with Mink. Lower targets intersect
+  # Panda collision geometry with the rack, so this simulation waypoint stays high.
+  approach_waypoints:
+    - tcp_height_from_tube_body_bottom: 0.417 # m, DERIVED high collision-free approach pose
+      joint_positions: [0.116496141363, 0.397196398430, -0.026874039816,
+                        -2.726129371497, -2.627217859139, 0.021129132035,
+                        1.207963934255] # rad, DERIVED with installed Mink 1.5.0 and compiled model
+      duration: 10.0 # s, TUNABLE initial candidate; verified against full motion acceptance run
+  hold_duration: 1.0 # s, TUNABLE
+  convergence_timeout: 20.0 # s, TUNABLE maximum target settling time
+  return_settle_duration: 20.0 # s, TUNABLE maximum servo settling period at home
+  target_quaternion_wxyz: [1.0, 0.0, 0.0, 0.0] # DERIVED: local +Z up, local +Y jaw closure along world +Y
+  position_tolerance: 0.005 # m, acceptance threshold
+  orientation_tolerance: 0.03 # rad, acceptance threshold
+  home_joint_tolerance: 0.01 # rad, acceptance threshold
+  tube_translation_tolerance: 0.0001 # m, acceptance threshold
+  tube_orientation_tolerance: 0.00174532925199433 # rad (0.1 deg), acceptance threshold
 
 trajectory:
   # Trajectory generation parameters
@@ -92,9 +115,10 @@ trajectory:
 
 # Provenance Summary:
 # - Panda reach: VERIFIED (manufacturer spec)
-# - Joint limits, torques, velocities: VERIFY Phase 2 (from Menagerie model)
+# - Joint limits and servo gains: VERIFIED from the compiled Menagerie model
+# - Velocity limits: VERIFIED Panda model-family limits; MuJoCo has no joint speed fields
 # - Actuator control: Position control via general actuators (dyntype=0, gaintype=0, biastype=1)
 # - Mink IK: Outputs joint velocities, integrated to position targets
 # - QP solver: DAQP configured as preferred backend; quadprog available as fallback
 # - IK and trajectory parameters: TUNABLE (requires empirical tuning)
-# - home_position: VERIFY Phase 2 (must be valid Panda configuration)
+# - home_position: VERIFIED within compiled joint limits

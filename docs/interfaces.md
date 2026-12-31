@@ -256,42 +256,13 @@ def reset_episode(
 
 ## 5. Robot Control
 
-### 5.1 Forward Kinematics
+### 5.1 Robot State and Forward Kinematics
 
-**Module**: `tubesim.robot.kinematics`
+**Module**: `tubesim.robot.robot_state`
 
-**Responsibility**: Compute end-effector pose from joint configuration
+**Responsibility**: Read the seven Panda arm joints and configured TCP site from compiled MuJoCo state.
 
-**Functions**:
-
-```python
-def forward_kinematics(
-    model: mujoco.MjModel,
-    data: mujoco.MjData
-) -> np.ndarray:
-    """Compute end-effector pose from current joint positions.
-
-    Args:
-        model: MuJoCo model
-        data: MuJoCo data with valid qpos
-
-    Returns:
-        End-effector pose as (7,) array [pos(3), quat(4)]
-        Position in meters (world frame)
-        Quaternion as [w, x, y, z]
-
-    Required State:
-        data.qpos must be valid (mj_forward or mj_step called)
-    """
-```
-
-**Data Formats**:
-- Input: Joint positions in `data.qpos`
-- Output: SE(3) pose as [position(3), quaternion(4)]
-
-**Required MuJoCo State**: `data.qpos` valid, `mj_forward` or `mj_step` called
-
-**State Mutation**: READ-ONLY
+`read_arm_state(model, data, site_name="labarm_tcp")` returns seven joint positions and velocities plus TCP position and rotation in world coordinates. It reads qpos/DOF addresses from the compiled model rather than assuming `nq`, `nv`, and `nu` are equal. It calls `mj_forward` to refresh derived site values.
 
 **Dependencies**: MuJoCo (uses `data.site_xpos` and `data.site_xmat`)
 
@@ -301,44 +272,11 @@ def forward_kinematics(
 
 **Module**: `tubesim.planning.ik`
 
-**Responsibility**: Compute joint configuration for target end-effector pose using Mink
+**Responsibility**: Compute one live-state differential IK step for the world-frame TCP target using Mink 1.5.
 
-**Functions**:
+`DifferentialIK.step(data, target_world, posture_target=None)` constructs a Mink `Configuration` from current full `data.qpos`, applies a site `FrameTask`, compiled joint limits, named arm velocity limits, and a `DofFreezingTask` for every non-arm DOF. It integrates the full tangent velocity for one timestep and extracts only the seven arm position targets.
 
-```python
-def compute_ik(
-    model: mujoco.MjModel,
-    data: mujoco.MjData,
-    target_pose: np.ndarray,
-    q_init: Optional[np.ndarray] = None,
-    max_iterations: int = 100,
-    tolerance: float = 1e-3
-) -> Optional[np.ndarray]:
-    """Solve inverse kinematics for target end-effector pose.
-
-    Args:
-        model: MuJoCo model
-        data: MuJoCo data
-        target_pose: Target SE(3) pose as (7,) array [pos(3), quat(4)]
-        q_init: Initial joint guess (7,), or None for current qpos
-        max_iterations: Maximum solver iterations
-        tolerance: Convergence tolerance in meters/radians
-
-    Returns:
-        Joint positions as (7,) array in radians, or None if no solution
-
-    Raises:
-        ValueError: Invalid target_pose shape or joint limits violated
-    """
-```
-
-**Data Formats**:
-- target_pose: (7,) array [position(3) in meters, quaternion(4)]
-- q_init, output: (7,) array of joint angles in radians
-
-**Required MuJoCo State**: Valid model and data
-
-**State Mutation**: May temporarily modify `data.qpos` during solve
+The target is an absolute world-frame Mink `SE3`. QP failure, invalid state, or non-finite output raises an error and stops the motion.
 
 **Dependencies**: Mink, DAQP (configured QP solver; quadprog fallback), MuJoCo
 
@@ -348,7 +286,7 @@ def compute_ik(
 
 **Module**: `tubesim.robot.arm_controller`
 
-**Responsibility**: Integrate Mink velocity commands to position targets for actuators
+**Responsibility**: Integrate Mink velocity commands and write targets only to the original seven Panda arm position actuators.
 
 **Functions**:
 
@@ -384,8 +322,8 @@ def set_actuator_position_targets(
         q_target: Target joint positions (7,) in radians
 
     Side Effects:
-        Sets data.ctrl[:7] to q_target values
-        Actuators perform internal position tracking
+        Maps arm joints to actuators from compiled joint transmissions and sets
+        those `data.ctrl` entries. The original tendon actuator remains untouched.
     """
 ```
 
@@ -424,6 +362,14 @@ def compute_pd_control(
 **Dependencies**: NumPy
 
 ---
+
+### 5.4 Phase 3 Motion Trajectory
+
+The `tube_00` demonstration uses a joint-space minimum-jerk reference from home to the configured approach joint waypoint. Each sampled joint reference is evaluated with MuJoCo forward kinematics, and the resulting TCP pose becomes the world-frame target for the live-state Mink step. The return uses the same joint-space path in reverse. Cartesian interpolation is available as a helper but is not used by this demonstration.
+
+---
+
+The compiled Phase 2 scene has `nu=8` and `nv=57`: actuator 8 drives the original gripper tendon, while tube free joints contribute additional velocity coordinates. Never use `nv` as actuator count or write a full velocity vector directly to `data.ctrl`.
 
 ## 6. Gripper Control
 

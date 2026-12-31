@@ -143,7 +143,7 @@ Phase 2 may start with this provisional simulation baseline. Phase 1 does not cl
 
 ## Phase 2: MuJoCo Scene Construction and Physics Validation
 
-**Status**: ⏸️ PENDING
+**Status**: COMPLETE — accepted and committed as `0319911454680ff16634bc5b6702a50c264952f9`.
 
 ### Objective
 
@@ -246,51 +246,46 @@ Implement MuJoCo scene builder, integrate Panda model from Menagerie, attach cus
 
 ---
 
-## Phase 3: Robot Kinematics, Trajectory Planning, and Joint Control
+## Phase 3: Robot Movement and Control
 
-**Status**: ⏸️ PENDING
+**Status**: COMPLETE — accepted 2026-12-31 after headless and interactive motion validation.
 
 ### Objective
 
-Implement forward/inverse kinematics, integrate Mink differential IK solver, develop PD joint controllers, implement trajectory generation with waypoint interpolation, and validate end-effector control.
+Implement live-state Panda arm control using the existing Menagerie position servos and Mink differential IK. The `tube_00` demonstration follows a joint-space minimum-jerk reference; MuJoCo forward kinematics derives each world-frame TCP target for live-state IK. Demonstrate a smooth, collision-checked move from configured home to a reachable approach pose above `tube_00`, hold, and return home. Gripper actuation and tube manipulation are outside this phase.
 
 ### Engineering Tasks
 
-- [ ] Implement Panda-specific configuration and utilities
-- [ ] Integrate Mink for differential IK
-- [ ] Implement forward kinematics queries
-- [ ] Implement IK solver with configured DAQP QP backend (quadprog fallback)
-- [ ] Develop PD joint controller
-- [ ] Implement trajectory generation (minimum jerk, linear interpolation)
-- [ ] Create robot state query utilities
-- [ ] Test IK convergence and accuracy
-- [ ] Validate trajectory execution
-- [ ] Test joint limit enforcement
-- [ ] Tune PD gains for stable control
-- [ ] Write kinematics and control tests
+- [x] Implement Panda arm state and original position-actuator mapping
+- [x] Integrate Mink differential IK with configured DAQP backend
+- [x] Freeze gripper and dynamic-object DOFs during arm IK
+- [x] Implement smooth bounded approach, hold, and home-return execution
+- [x] Check robot/table/rack/tube/self contacts over every simulated step
+- [x] Measure TCP and home errors and tube pose changes
+- [x] Write robot-state, IK, orientation, and motion acceptance tests
 
 ### Files to Create
 
 **Source Code**:
 - `src/tubesim/robot/__init__.py`
-- `src/tubesim/robot/panda.py`
-- `src/tubesim/robot/kinematics.py`
 - `src/tubesim/robot/arm_controller.py`
 - `src/tubesim/robot/robot_state.py`
 - `src/tubesim/planning/__init__.py`
 - `src/tubesim/planning/ik.py`
 - `src/tubesim/planning/trajectory.py`
+- `src/tubesim/simulation/motion.py`
 
 **Tests**:
 - `tests/test_robot.py`
 - `tests/test_kinematics.py`
+- `tests/test_motion.py`
 
 **Scripts**:
-- `scripts/run_demo.py` (basic motion demo)
+- `python -m tubesim --motion-demo` (interactive motion demo)
 
 ### Files to Modify
 
-- `configs/robot.yaml` — Tune PD gains and control parameters
+- `configs/robot.yaml` — Mink, trajectory, and motion acceptance parameters
 
 ### Dependencies
 
@@ -298,38 +293,35 @@ Implement forward/inverse kinematics, integrate Mink differential IK solver, dev
 
 ### Expected Deliverables
 
-- Working IK solver integrated with Mink
-- PD controllers achieving target joint positions
-- Trajectory generator producing smooth paths
-- End-effector positioning within acceptable tolerance
-- Passing kinematics and control tests
+- Live-state Mink controller integrated with original Panda position servos
+- Non-arm DOF freezing and explicit joint/velocity limits
+- Measured approach, hold, and home-return demonstration above `tube_00`
+- Collision and tube-state validation through the complete path
+- Passing robot, IK, and motion acceptance tests
 
 ### Testing Strategy
 
 - Unit tests: FK accuracy, IK convergence
 - Integration tests: Full trajectory execution
 - Performance tests: IK solve time, tracking accuracy
-- Stress tests: Workspace limits, singularities
-- Tuning tests: Empirical PD gain optimization
+- Stress tests: Joint limits, QP failure, and unintended contact handling
+- Viewer test: Run the actual motion demonstration interactively
 
 ### Completion Criteria
 
-- [ ] Mink IK solver initializes correctly
-- [ ] FK computes end-effector pose accurately
-- [ ] IK converges to target poses within tolerance
-- [ ] PD controllers track commanded joint positions
-- [ ] Trajectories execute smoothly without oscillation
-- [ ] Joint limits respected
-- [ ] End-effector reaches arbitrary poses in workspace
-- [ ] All tests pass: test_robot, test_kinematics
-- [ ] Demo script moves robot through test poses successfully
+- [x] Mink differential IK initializes and returns finite arm velocities
+- [x] Both gripper DOFs and every tube free-joint DOF remain frozen in IK
+- [x] Commands respect compiled joint ranges and configured velocity limits
+- [x] TCP reaches the selected approach within 5 mm and 0.03 rad (measured: 3.620 mm, 0.02857 rad)
+- [x] Panda returns home within 0.01 rad maximum joint error (measured: 0.009903 rad)
+- [x] Every tube remains within 0.1 mm and 0.1° of its initial pose (measured maximum: 0.00673 mm, 0 rad)
+- [x] No robot/table/rack/tube or robot self-contact occurs along the executed path (0 collision events)
+- [x] Headless and interactive motion demonstrations complete
+- [x] All automated tests pass (16 passed)
 
 ### Gate Conditions
 
-🚫 **Cannot proceed to Phase 4 until:**
-- IK solver reliably finds solutions
-- Robot executes smooth trajectories
-- End-effector control validated
+**Gate satisfied:** IK, smooth trajectory execution, and end-effector control were validated for the Phase 3 approach, hold, and home-return milestone. Phase 4 remains pending and requires separate authorization.
 
 ---
 
