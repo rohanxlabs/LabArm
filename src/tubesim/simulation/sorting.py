@@ -15,6 +15,8 @@ from tubesim.simulation.runtime import reset_simulation
 
 
 class Sorter:
+    verbose = True
+
     def __init__(self, scene: Any, configs: dict, on_step: Callable[[], None] | None = None):
         self.scene, self.configs, self.on_step = scene, configs, on_step
         self.model = m = scene.model
@@ -128,7 +130,8 @@ class Sorter:
         for tube, rack, slot in plan:
             self.sort_tube(tube, slot)
             results.append(self.check(tube, rack, slot))
-            print(results[-1], flush=True)
+            if self.verbose:
+                print(results[-1], flush=True)
         return [self.check(*item) for item in plan]
 
     def check(self, tube: Any, rack: str, slot: np.ndarray) -> dict:

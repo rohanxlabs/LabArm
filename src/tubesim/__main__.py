@@ -31,7 +31,14 @@ def main() -> int:
                         help="sort all tubes into their category racks")
     parser.add_argument("--seed", type=int,
                         help="randomize tube count, slots and colours (use with --sort)")
+    parser.add_argument("--benchmark", type=int, metavar="RUNS",
+                        help="sort seeds 1..RUNS headless and write outputs/benchmark.csv")
     args = parser.parse_args()
+    if args.benchmark is not None:
+        if args.benchmark < 1:
+            parser.error("--benchmark must be at least 1")
+        from tubesim.simulation.benchmark import run_benchmark
+        return run_benchmark(Path(__file__).resolve().parents[2] / "configs", args.benchmark)
     if args.seed is not None and not args.sort:
         parser.error("--seed requires --sort")
     if args.duration <= 0:
