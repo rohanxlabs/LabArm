@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import random
 from dataclasses import dataclass
 from typing import Any
 
@@ -42,8 +43,17 @@ def add_tubes(
     if len(categories) != tube["tube_count"] or len(input_holes) != tube["tube_count"]:
         raise ValueError("tube count, category distribution, and input rack capacity must agree")
 
+    holes = list(input_holes)
+    seed = configs.get("seed")
+    if seed is not None:
+        # Random tube count, slots and colours; at most 4 per colour (output rack size).
+        rng = random.Random(seed)
+        count = rng.randint(4, len(holes))
+        holes = rng.sample(holes, count)
+        categories = rng.sample([c for c in tube["category_distribution"] for _ in range(4)], count)
+
     placements: list[TubePlacement] = []
-    for index, (category, (local_x, local_y, _)) in enumerate(zip(categories, input_holes)):
+    for index, (category, (local_x, local_y, _)) in enumerate(zip(categories, holes)):
         name = f"tube_{index:02d}"
         position = (
             input_rack_position[0] + local_x,

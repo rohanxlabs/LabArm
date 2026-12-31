@@ -1,0 +1,55 @@
+diff --git a/src/tubesim/__main__.py b/src/tubesim/__main__.py
+index b4a8075..d9a117b 100644
+--- a/src/tubesim/__main__.py
++++ b/src/tubesim/__main__.py
+@@ -29,7 +29,11 @@ def main() -> int:
+                         help="move above tube_00, hold, and return home")
+     parser.add_argument("--sort", action="store_true",
+                         help="sort all tubes into their category racks")
++    parser.add_argument("--seed", type=int,
++                        help="randomize tube count, slots and colours (use with --sort)")
+     args = parser.parse_args()
++    if args.seed is not None and not args.sort:
++        parser.error("--seed requires --sort")
+     if args.duration <= 0:
+         parser.error("--duration must be positive")
+     if args.motion_demo and args.viewer_smoke_test:
+@@ -37,6 +41,7 @@ def main() -> int:
+ 
+     project_root = Path(__file__).resolve().parents[2]
+     configs = load_configs(project_root / "configs")
++    configs["seed"] = args.seed
+     scene = build_scene(configs, project_root / "configs")
+     model = scene.model
+     free_tubes = sum(
+diff --git a/src/tubesim/model/tube.py b/src/tubesim/model/tube.py
+index 6cbdcb6..07a9005 100644
+--- a/src/tubesim/model/tube.py
++++ b/src/tubesim/model/tube.py
+@@ -2,6 +2,7 @@
+ 
+ from __future__ import annotations
+ 
++import random
+ from dataclasses import dataclass
+ from typing import Any
+ 
+@@ -42,8 +43,17 @@ def add_tubes(
+     if len(categories) != tube["tube_count"] or len(input_holes) != tube["tube_count"]:
+         raise ValueError("tube count, category distribution, and input rack capacity must agree")
+ 
++    holes = list(input_holes)
++    seed = configs.get("seed")
++    if seed is not None:
++        # Random tube count, slots and colours; at most 4 per colour (output rack size).
++        rng = random.Random(seed)
++        count = rng.randint(4, len(holes))
++        holes = rng.sample(holes, count)
++        categories = rng.sample([c for c in tube["category_distribution"] for _ in range(4)], count)
++
+     placements: list[TubePlacement] = []
+-    for index, (category, (local_x, local_y, _)) in enumerate(zip(categories, input_holes)):
++    for index, (category, (local_x, local_y, _)) in enumerate(zip(categories, holes)):
+         name = f"tube_{index:02d}"
+         position = (
+             input_rack_position[0] + local_x,

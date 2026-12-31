@@ -27,7 +27,13 @@ def main() -> int:
                         help="open and automatically close the viewer after duration")
     parser.add_argument("--motion-demo", action="store_true",
                         help="move above tube_00, hold, and return home")
+    parser.add_argument("--sort", action="store_true",
+                        help="sort all tubes into their category racks")
+    parser.add_argument("--seed", type=int,
+                        help="randomize tube count, slots and colours (use with --sort)")
     args = parser.parse_args()
+    if args.seed is not None and not args.sort:
+        parser.error("--seed requires --sort")
     if args.duration <= 0:
         parser.error("--duration must be positive")
     if args.motion_demo and args.viewer_smoke_test:
@@ -35,6 +41,7 @@ def main() -> int:
 
     project_root = Path(__file__).resolve().parents[2]
     configs = load_configs(project_root / "configs")
+    configs["seed"] = args.seed
     scene = build_scene(configs, project_root / "configs")
     model = scene.model
     free_tubes = sum(
@@ -50,6 +57,9 @@ def main() -> int:
         f"Dynamic tubes: {len(scene.tube_placements)}; free joints: {free_tubes}",
         flush=True,
     )
+    if args.sort:
+        from tubesim.simulation.sorting import run_sort
+        return run_sort(scene, configs, args.headless)
     if args.motion_demo and args.headless:
         _report_motion_result(run_headless_motion_demo(scene, configs))
         return 0
