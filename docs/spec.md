@@ -103,16 +103,17 @@ Develop a complete physics-based healthcare laboratory sample-handling and sorti
 **Actuation**:
 - Synchronized fingers (the design preserves the existing Panda synchronization interface)
 - Opening reference: opposing groove vertex-plane separation
-- Design grasp opening: 18.385 mm; maximum opening: 25 mm
-- Symmetric travel from max to grasp opening: 3.308 mm per finger
+- Design grasp opening: 18.385 mm; official showcase simulation maximum opening: 26 mm
+- Symmetric travel from max to grasp opening: 3.808 mm per finger
 - Force values remain tunable simulation estimates, not validated crush-safe limits
 
 **Design Constraints**:
-- Nominal projected clearance to a neighboring tube at 22 mm pitch: 3.808 mm
+- Input rack uses a 27 mm simulation pitch for the validated pre-grasp sweep; output racks retain the 22 mm candidate pitch
+- Nominal projected body clearance is 8.808 mm at input pitch and 3.808 mm at output pitch
 - Full hand/adapter sweep and cap interference require CAD validation
 - See `docs/design/gripper_design.md` and `docs/design/geometric_analysis.md`
 
-**Status**: Mechanical design candidate documented; physical fit and grasp validation remain open.
+**Status**: Dynamic pre-closure approach and stationary contact grasp validated in MuJoCo; stable pickup during lifting remains open. Physical fit is unverified.
 
 ## 5. Object Specification
 
@@ -121,7 +122,7 @@ Develop a complete physics-based healthcare laboratory sample-handling and sorti
 **Representative Reference**: BD Vacutainer catalog 367841, K2EDTA, nominal 13 × 75 mm family. The BD page identifies the product; capped envelope values use secondary family documentation pending a matching manufacturer drawing. See `docs/design/tube_design.md`.
 - Body outer diameter: 13.0 mm
 - Body length: 75.0 mm
-- Cap outer diameter: 16.5 mm
+- Cap outer diameter: 13.0 mm in the showcase simulation (authorized geometry simplification from the provisional 16.5 mm secondary reference)
 - Overall capped length: 81.0 mm
 - Cap height: ~6.0 mm (DERIVED: 81mm - 75mm)
 
@@ -178,7 +179,7 @@ Develop a complete physics-based healthcare laboratory sample-handling and sorti
 - Bottom clearance: 5 mm
 - Total hole depth: 45 mm (DERIVED)
 
-**Hole Center Spacing**: 22 mm candidate. Nominal adjacent cap clearance is 5.5 mm; projected gripper-to-neighbor-body gap is 3.808 mm. These static calculations do not prove swept access.
+**Hole Center Spacing**: 22 mm candidate. For the 13 mm showcase cap, nominal adjacent cap clearance is 9 mm; projected gripper-to-neighbor-body gap is 3.808 mm. These static calculations do not prove swept access.
 
 Geometric calculations and assumptions are recorded in `docs/design/geometric_analysis.md`.
 
@@ -626,7 +627,7 @@ See `docs/limitations.md` for comprehensive list.
 - Tube mass and inertia values are estimates
 - Friction coefficients are typical values
 - Control gains require empirical tuning
-- Rack pitch candidate: 22 mm; see `docs/design/rack_design.md` for assumptions and unvalidated clearances
+- Output rack pitch candidate: 22 mm; input simulation override: 27 mm. Physical rack compatibility remains unvalidated; see `docs/design/rack_design.md`
 
 ## 18. Future Extensions
 

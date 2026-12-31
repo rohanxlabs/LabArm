@@ -22,6 +22,16 @@ def test_tube_mass_allocation_and_com_inertia():
     assert result.inertia_com[2][2] == pytest.approx(1.80787320473844e-7)
 
 
+def test_showcase_tube_mass_properties_match_reduced_cap_geometry():
+    result = tube_mass_properties(0.013, 0.075, 0.013, 0.006, 0.008)
+    assert result.body_mass + result.cap_mass == pytest.approx(0.008)
+    assert result.body_mass == pytest.approx(0.007407407407407407)
+    assert result.cap_mass == pytest.approx(0.0005925925925925926)
+    assert result.com_z == pytest.approx(0.0405)
+    assert result.inertia_com[0][0] == pytest.approx(4.4585e-6)
+    assert result.inertia_com[2][2] == pytest.approx(1.69e-7)
+
+
 def test_ninety_degree_groove_tangency_and_envelope():
     result = v_groove_geometry(0.013, math.pi / 2)
     assert result["depth"] == pytest.approx(0.0091923881554251)

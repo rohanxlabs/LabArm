@@ -126,10 +126,11 @@ def add_racks(spec: mujoco.MjSpec, configs: dict[str, dict[str, Any]]) -> RackLa
     hole_map: dict[str, tuple[tuple[float, float, float], ...]] = {}
     for rack_key, definition in definitions:
         rack_name = definition["name"]
+        pitch = float(definition.get("pitch", geom_config["pitch"]))
         body = spec.worldbody.add_body(name=rack_name, pos=positions[rack_key])
         boxes = rack_boxes(
             rows=definition["rows"], columns=definition["columns"],
-            pitch=geom_config["pitch"], opening=geom_config["aperture_width"],
+            pitch=pitch, opening=geom_config["aperture_width"],
             edge_margin=geom_config["edge_margin"], depth=geom_config["guide_depth"],
             wall_height=geom_config["wall_height"],
             floor_thickness=geom_config["floor_thickness"],
@@ -146,6 +147,6 @@ def add_racks(spec: mujoco.MjSpec, configs: dict[str, dict[str, Any]]) -> RackLa
                         if box.role == "support_pad" else 0.0),
             )
         hole_map[rack_name] = rack_hole_centers(
-            definition["rows"], definition["columns"], geom_config["pitch"]
+            definition["rows"], definition["columns"], pitch
         )
     return RackLayout(positions, hole_map)

@@ -46,6 +46,12 @@ Use Menagerie defaults unless modification justified
 3. Position targets written to `data.ctrl[:7]`
 4. Actuators track position targets internally
 
+## Phase 4A.1 Pre-Grasp Reachability
+
+The assembled hand-to-TCP transform is translation `[0,0,0.1029] m` and WXYZ quaternion `[0,1,0,0]`; the world TCP +Z axis points up along the tube. The Phase 3 demonstration keeps its identity target orientation. The separate pre-grasp target uses 45° world-Z yaw, with a 27 mm input-rack pitch and officially approved 26 mm showcase maximum opening. A simulation-derived target correction compensates for measured Panda servo tracking error; it is calibration for this MuJoCo model only, not a physical robot calibration.
+
+The previously validated 0.358 m pre-grasp descent is checked at every MuJoCo step with the compiled collision geoms. A single trial that lowered the grasp center by 7 mm was rejected after it introduced input-rack collision and failed to achieve bilateral contact; the validated grasp height and clearance were restored. The 0.417 m high waypoint and Phase 3 joint-space demonstration remain unchanged. No gripper closure or tube lift is part of the pre-grasp reachability validation. The tube retains its independent free joint.
+
 **Actuator Parameters** (from Menagerie, TUNABLE if justified):
 - Gain values: TBD (inspect model in Phase 2)
 - Bias values: TBD (inspect model in Phase 2)

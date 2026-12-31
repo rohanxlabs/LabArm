@@ -20,7 +20,7 @@ frames:
   tcp_P:
     parent: panda_hand_H
     translation: [0.0, 0.0, 0.1029] # m, DERIVED hand-to-stock-fingertip pad centre from Menagerie panda.xml
-    quaternion_wxyz: [1.0, 0.0, 0.0, 0.0]
+    quaternion_wxyz: [0.0, 1.0, 0.0, 0.0] # DERIVED 180 deg about hand-local X; TCP +Z points toward tube cap
     definition: "midpoint of closed 90-degree V contact geometry at tube grasp centre"
     provenance: "DERIVED from the installed Menagerie hand/finger body transforms; custom adapter geometry remains deferred"
     axes: "+Y jaw closure; +X across finger width; +Z along tube axis toward cap"

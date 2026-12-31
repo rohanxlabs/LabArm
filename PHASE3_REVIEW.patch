@@ -1,0 +1,1342 @@
+diff --git a/configs/robot.yaml b/configs/robot.yaml
+--- a/configs/robot.yaml
++++ b/configs/robot.yaml
+@@ -19,21 +19,19 @@
+   # (dyntype=0, gaintype=0, biastype=1 in Menagerie model)
+   
+   # Velocity integration timestep for Mink output
+-  velocity_integration_dt: 0.002  # s (matches simulation timestep)
++  velocity_integration_dt: 0.01  # s, five 0.002 s MuJoCo steps per 100 Hz IK update
+   
+-  # Actuator gain/bias parameters (VERIFY Phase 2 from Menagerie model)
+-  # These are the internal actuator parameters, not external PD gains
+-  # Format: [actuator1, ..., actuator7]
+-  actuator_gains: []  # (VERIFY Phase 2 - inspect Menagerie model)
+-  actuator_biases: []  # (VERIFY Phase 2 - inspect Menagerie model)
++  # Compiled Menagerie position-servo gains and bias layout (VERIFIED Phase 3)
++  actuator_gains: [4500.0, 4500.0, 3500.0, 3500.0, 2000.0, 2000.0, 2000.0]
++  actuator_velocity_damping: [450.0, 450.0, 350.0, 350.0, 200.0, 200.0, 200.0]
+   
+   # Maximum joint torques [joint1, ..., joint7]
+   # Use Menagerie defaults unless modification justified
+-  max_torques: [87.0, 87.0, 87.0, 87.0, 12.0, 12.0, 12.0]  # N⋅m (VERIFY Phase 2)
++  max_torques: [87.0, 87.0, 87.0, 87.0, 12.0, 12.0, 12.0]  # N⋅m (Menagerie actuator limits)
+   
+   # Joint velocity limits [joint1, ..., joint7]
+   # Radians per second
+-  max_velocities: [2.175, 2.175, 2.175, 2.175, 2.61, 2.61, 2.61]  # rad/s (VERIFY Phase 2)
++  max_velocities: [2.175, 2.175, 2.175, 2.175, 2.61, 2.61, 2.61]  # rad/s (VERIFIED model-family limits)
+ 
+ workspace:
+   # Robot reach (approximate)
+@@ -41,18 +39,18 @@
+   
+   # Nominal joint configuration (home position)
+   # Format: [joint1, joint2, ..., joint7] in radians
+-  home_position: [0.0, -0.785, 0.0, -2.356, 0.0, 1.571, 0.785]  # rad (VERIFY Phase 2)
++  home_position: [0.0, -0.785, 0.0, -2.356, 0.0, 1.571, 0.785]  # rad (VERIFIED valid compiled pose)
+   
+   # Joint limits [lower, upper] in radians
+   # Use Menagerie values unless modification justified
+   joint_limits:
+-    joint1: [-2.8973, 2.8973]  # rad (VERIFY Phase 2)
+-    joint2: [-1.7628, 1.7628]  # rad (VERIFY Phase 2)
+-    joint3: [-2.8973, 2.8973]  # rad (VERIFY Phase 2)
+-    joint4: [-3.0718, -0.0698]  # rad (VERIFY Phase 2)
+-    joint5: [-2.8973, 2.8973]  # rad (VERIFY Phase 2)
+-    joint6: [-0.0175, 3.7525]  # rad (VERIFY Phase 2)
+-    joint7: [-2.8973, 2.8973]  # rad (VERIFY Phase 2)
++    joint1: [-2.8973, 2.8973]  # rad (VERIFIED against compiled Menagerie model)
++    joint2: [-1.7628, 1.7628]  # rad (VERIFIED against compiled Menagerie model)
++    joint3: [-2.8973, 2.8973]  # rad (VERIFIED against compiled Menagerie model)
++    joint4: [-3.0718, -0.0698]  # rad (VERIFIED against compiled Menagerie model)
++    joint5: [-2.8973, 2.8973]  # rad (VERIFIED against compiled Menagerie model)
++    joint6: [-0.0175, 3.7525]  # rad (VERIFIED against compiled Menagerie model)
++    joint7: [-2.8973, 2.8973]  # rad (VERIFIED against compiled Menagerie model)
+ 
+ inverse_kinematics:
+   # Mink IK solver configuration
+@@ -72,7 +70,32 @@
+   qp_solver: "daqp"  # (DEPENDENCY - pip-installable)
+   
+   # Joint limit buffer (stay this far from limits)
+-  joint_limit_buffer: 0.1  # rad (TUNABLE)
++  joint_limit_buffer: 0.01  # rad (TUNABLE; applied to arm position targets)
++  damping: 0.0001  # (TUNABLE; Levenberg-Marquardt regularization)
++  position_cost: 1.0  # (TUNABLE; Mink Cartesian task weight)
++  orientation_cost: 1.0  # (TUNABLE; Mink Cartesian task weight)
++  posture_cost: 10.0  # (TUNABLE; tracks the checked joint-space reference)
++
++motion_demo:
++  selected_tube: tube_00
++  approach_clearance: 0.358 # m above configured tube grasp centre; collision-checked high approach
++  # Target pose and joint reference are derived with Mink. Lower targets intersect
++  # Panda collision geometry with the rack, so this simulation waypoint stays high.
++  approach_waypoints:
++    - tcp_height_from_tube_body_bottom: 0.417 # m, DERIVED high collision-free approach pose
++      joint_positions: [0.116496141363, 0.397196398430, -0.026874039816,
++                        -2.726129371497, -2.627217859139, 0.021129132035,
++                        1.207963934255] # rad, DERIVED with installed Mink 1.5.0 and compiled model
++      duration: 90.0 # s, TUNABLE; bounded for original torque-limited servos
++  hold_duration: 1.0 # s, TUNABLE
++  convergence_timeout: 20.0 # s, TUNABLE maximum target settling time
++  return_settle_duration: 20.0 # s, TUNABLE maximum servo settling period at home
++  target_quaternion_wxyz: [1.0, 0.0, 0.0, 0.0] # DERIVED: local +Z up, local +Y jaw closure along world +Y
++  position_tolerance: 0.005 # m, acceptance threshold
++  orientation_tolerance: 0.03 # rad, acceptance threshold
++  home_joint_tolerance: 0.01 # rad, acceptance threshold
++  tube_translation_tolerance: 0.0001 # m, acceptance threshold
++  tube_orientation_tolerance: 0.00174532925199433 # rad (0.1 deg), acceptance threshold
+ 
+ trajectory:
+   # Trajectory generation parameters
+@@ -92,9 +115,10 @@
+ 
+ # Provenance Summary:
+ # - Panda reach: VERIFIED (manufacturer spec)
+-# - Joint limits, torques, velocities: VERIFY Phase 2 (from Menagerie model)
++# - Joint limits and servo gains: VERIFIED from the compiled Menagerie model
++# - Velocity limits: VERIFIED Panda model-family limits; MuJoCo has no joint speed fields
+ # - Actuator control: Position control via general actuators (dyntype=0, gaintype=0, biastype=1)
+ # - Mink IK: Outputs joint velocities, integrated to position targets
+ # - QP solver: DAQP configured as preferred backend; quadprog available as fallback
+ # - IK and trajectory parameters: TUNABLE (requires empirical tuning)
+-# - home_position: VERIFY Phase 2 (must be valid Panda configuration)
++# - home_position: VERIFIED within compiled joint limits
+diff --git a/docs/interfaces.md b/docs/interfaces.md
+--- a/docs/interfaces.md
++++ b/docs/interfaces.md
+@@ -256,42 +256,13 @@
+ 
+ ## 5. Robot Control
+ 
+-### 5.1 Forward Kinematics
+-
+-**Module**: `tubesim.robot.kinematics`
+-
+-**Responsibility**: Compute end-effector pose from joint configuration
+-
+-**Functions**:
+-
+-```python
+-def forward_kinematics(
+-    model: mujoco.MjModel,
+-    data: mujoco.MjData
+-) -> np.ndarray:
+-    """Compute end-effector pose from current joint positions.
+-
+-    Args:
+-        model: MuJoCo model
+-        data: MuJoCo data with valid qpos
+-
+-    Returns:
+-        End-effector pose as (7,) array [pos(3), quat(4)]
+-        Position in meters (world frame)
+-        Quaternion as [w, x, y, z]
+-
+-    Required State:
+-        data.qpos must be valid (mj_forward or mj_step called)
+-    """
+-```
+-
+-**Data Formats**:
+-- Input: Joint positions in `data.qpos`
+-- Output: SE(3) pose as [position(3), quaternion(4)]
+-
+-**Required MuJoCo State**: `data.qpos` valid, `mj_forward` or `mj_step` called
+-
+-**State Mutation**: READ-ONLY
++### 5.1 Robot State and Forward Kinematics
++
++**Module**: `tubesim.robot.robot_state`
++
++**Responsibility**: Read the seven Panda arm joints and configured TCP site from compiled MuJoCo state.
++
++`read_arm_state(model, data, site_name="labarm_tcp")` returns seven joint positions and velocities plus TCP position and rotation in world coordinates. It reads qpos/DOF addresses from the compiled model rather than assuming `nq`, `nv`, and `nu` are equal. It calls `mj_forward` to refresh derived site values.
+ 
+ **Dependencies**: MuJoCo (uses `data.site_xpos` and `data.site_xmat`)
+ 
+@@ -301,44 +272,11 @@
+ 
+ **Module**: `tubesim.planning.ik`
+ 
+-**Responsibility**: Compute joint configuration for target end-effector pose using Mink
+-
+-**Functions**:
+-
+-```python
+-def compute_ik(
+-    model: mujoco.MjModel,
+-    data: mujoco.MjData,
+-    target_pose: np.ndarray,
+-    q_init: Optional[np.ndarray] = None,
+-    max_iterations: int = 100,
+-    tolerance: float = 1e-3
+-) -> Optional[np.ndarray]:
+-    """Solve inverse kinematics for target end-effector pose.
+-
+-    Args:
+-        model: MuJoCo model
+-        data: MuJoCo data
+-        target_pose: Target SE(3) pose as (7,) array [pos(3), quat(4)]
+-        q_init: Initial joint guess (7,), or None for current qpos
+-        max_iterations: Maximum solver iterations
+-        tolerance: Convergence tolerance in meters/radians
+-
+-    Returns:
+-        Joint positions as (7,) array in radians, or None if no solution
+-
+-    Raises:
+-        ValueError: Invalid target_pose shape or joint limits violated
+-    """
+-```
+-
+-**Data Formats**:
+-- target_pose: (7,) array [position(3) in meters, quaternion(4)]
+-- q_init, output: (7,) array of joint angles in radians
+-
+-**Required MuJoCo State**: Valid model and data
+-
+-**State Mutation**: May temporarily modify `data.qpos` during solve
++**Responsibility**: Compute one live-state differential IK step for the world-frame TCP target using Mink 1.5.
++
++`DifferentialIK.step(data, target_world, posture_target=None)` constructs a Mink `Configuration` from current full `data.qpos`, applies a site `FrameTask`, compiled joint limits, named arm velocity limits, and a `DofFreezingTask` for every non-arm DOF. It integrates the full tangent velocity for one timestep and extracts only the seven arm position targets.
++
++The target is an absolute world-frame Mink `SE3`. QP failure, invalid state, or non-finite output raises an error and stops the motion.
+ 
+ **Dependencies**: Mink, DAQP (configured QP solver; quadprog fallback), MuJoCo
+ 
+@@ -348,7 +286,7 @@
+ 
+ **Module**: `tubesim.robot.arm_controller`
+ 
+-**Responsibility**: Integrate Mink velocity commands to position targets for actuators
++**Responsibility**: Integrate Mink velocity commands and write targets only to the original seven Panda arm position actuators.
+ 
+ **Functions**:
+ 
+@@ -384,8 +322,8 @@
+         q_target: Target joint positions (7,) in radians
+ 
+     Side Effects:
+-        Sets data.ctrl[:7] to q_target values
+-        Actuators perform internal position tracking
++        Maps arm joints to actuators from compiled joint transmissions and sets
++        those `data.ctrl` entries. The original tendon actuator remains untouched.
+     """
+ ```
+ 
+@@ -424,6 +362,8 @@
+ **Dependencies**: NumPy
+ 
+ ---
++
++The compiled Phase 2 scene has `nu=8` and `nv=57`: actuator 8 drives the original gripper tendon, while tube free joints contribute additional velocity coordinates. Never use `nv` as actuator count or write a full velocity vector directly to `data.ctrl`.
+ 
+ ## 6. Gripper Control
+ 
+diff --git a/docs/phases.md b/docs/phases.md
+--- a/docs/phases.md
++++ b/docs/phases.md
+@@ -143,7 +143,7 @@
+ 
+ ## Phase 2: MuJoCo Scene Construction and Physics Validation
+ 
+-**Status**: ⏸️ PENDING
++**Status**: COMPLETE — accepted and committed as `0319911454680ff16634bc5b6702a50c264952f9`.
+ 
+ ### Objective
+ 
+@@ -246,51 +246,46 @@
+ 
+ ---
+ 
+-## Phase 3: Robot Kinematics, Trajectory Planning, and Joint Control
+-
+-**Status**: ⏸️ PENDING
+-
+-### Objective
+-
+-Implement forward/inverse kinematics, integrate Mink differential IK solver, develop PD joint controllers, implement trajectory generation with waypoint interpolation, and validate end-effector control.
+-
+-### Engineering Tasks
+-
+-- [ ] Implement Panda-specific configuration and utilities
+-- [ ] Integrate Mink for differential IK
+-- [ ] Implement forward kinematics queries
+-- [ ] Implement IK solver with configured DAQP QP backend (quadprog fallback)
+-- [ ] Develop PD joint controller
+-- [ ] Implement trajectory generation (minimum jerk, linear interpolation)
+-- [ ] Create robot state query utilities
+-- [ ] Test IK convergence and accuracy
+-- [ ] Validate trajectory execution
+-- [ ] Test joint limit enforcement
+-- [ ] Tune PD gains for stable control
+-- [ ] Write kinematics and control tests
++## Phase 3: Robot Movement and Control
++
++**Status**: IN PROGRESS — live-state arm control and the `tube_00` approach demonstration are under implementation.
++
++### Objective
++
++Implement live-state Panda arm control using the existing Menagerie position servos and Mink differential IK. Demonstrate a smooth, collision-checked move from configured home to a reachable world-frame TCP approach pose above `tube_00`, hold, and return home. Gripper actuation and tube manipulation are outside this phase.
++
++### Engineering Tasks
++
++- [ ] Implement Panda arm state and original position-actuator mapping
++- [ ] Integrate Mink differential IK with configured DAQP backend
++- [ ] Freeze gripper and dynamic-object DOFs during arm IK
++- [ ] Implement smooth bounded approach, hold, and home-return execution
++- [ ] Check robot/table/rack/tube/self contacts over every simulated step
++- [ ] Measure TCP and home errors and tube pose changes
++- [ ] Write robot-state, IK, orientation, and motion acceptance tests
+ 
+ ### Files to Create
+ 
+ **Source Code**:
+ - `src/tubesim/robot/__init__.py`
+-- `src/tubesim/robot/panda.py`
+-- `src/tubesim/robot/kinematics.py`
+ - `src/tubesim/robot/arm_controller.py`
+ - `src/tubesim/robot/robot_state.py`
+ - `src/tubesim/planning/__init__.py`
+ - `src/tubesim/planning/ik.py`
+ - `src/tubesim/planning/trajectory.py`
++- `src/tubesim/simulation/motion.py`
+ 
+ **Tests**:
+ - `tests/test_robot.py`
+ - `tests/test_kinematics.py`
++- `tests/test_motion.py`
+ 
+ **Scripts**:
+-- `scripts/run_demo.py` (basic motion demo)
++- `python -m tubesim --motion-demo` (interactive motion demo)
+ 
+ ### Files to Modify
+ 
+-- `configs/robot.yaml` — Tune PD gains and control parameters
++- `configs/robot.yaml` — Mink, trajectory, and motion acceptance parameters
+ 
+ ### Dependencies
+ 
+@@ -298,31 +293,31 @@
+ 
+ ### Expected Deliverables
+ 
+-- Working IK solver integrated with Mink
+-- PD controllers achieving target joint positions
+-- Trajectory generator producing smooth paths
+-- End-effector positioning within acceptable tolerance
+-- Passing kinematics and control tests
++- Live-state Mink controller integrated with original Panda position servos
++- Non-arm DOF freezing and explicit joint/velocity limits
++- Measured approach, hold, and home-return demonstration above `tube_00`
++- Collision and tube-state validation through the complete path
++- Passing robot, IK, and motion acceptance tests
+ 
+ ### Testing Strategy
+ 
+ - Unit tests: FK accuracy, IK convergence
+ - Integration tests: Full trajectory execution
+ - Performance tests: IK solve time, tracking accuracy
+-- Stress tests: Workspace limits, singularities
+-- Tuning tests: Empirical PD gain optimization
+-
+-### Completion Criteria
+-
+-- [ ] Mink IK solver initializes correctly
+-- [ ] FK computes end-effector pose accurately
+-- [ ] IK converges to target poses within tolerance
+-- [ ] PD controllers track commanded joint positions
+-- [ ] Trajectories execute smoothly without oscillation
+-- [ ] Joint limits respected
+-- [ ] End-effector reaches arbitrary poses in workspace
+-- [ ] All tests pass: test_robot, test_kinematics
+-- [ ] Demo script moves robot through test poses successfully
++- Stress tests: Joint limits, QP failure, and unintended contact handling
++- Viewer test: Run the actual motion demonstration interactively
++
++### Completion Criteria
++
++- [ ] Mink differential IK initializes and returns finite arm velocities
++- [ ] Both gripper DOFs and every tube free-joint DOF remain frozen in IK
++- [ ] Commands respect compiled joint ranges and configured velocity limits
++- [ ] TCP reaches the selected approach within 5 mm and 0.03 rad
++- [ ] Panda returns home within 0.01 rad maximum joint error
++- [ ] Every tube remains within 0.1 mm and 0.1° of its initial pose
++- [ ] No robot/table/rack/tube or robot self-contact occurs along the executed path
++- [ ] Headless and interactive motion demonstrations complete
++- [ ] All automated tests pass
+ 
+ ### Gate Conditions
+ 
+diff --git a/docs/progress.md b/docs/progress.md
+--- a/docs/progress.md
++++ b/docs/progress.md
+@@ -29,8 +29,14 @@
+ 
+ ## Phase 2 — MuJoCo Scene Construction and Physics Validation
+ 
+-**Status:** READY TO START — Phase 1 provisional baseline accepted.
++**Status:** COMPLETE. Commit `0319911454680ff16634bc5b6702a50c264952f9` (`feat: build runnable MuJoCo laboratory environment`).
+ 
+-## Phases 3–9
++## Phase 3 — Robot Movement and Control
++
++**Status:** IN PROGRESS — implementing live-state Mink control and a collision-checked approach/hold/home demonstration above `tube_00`.
++
++The Phase 3 acceptance target is TCP position error ≤5 mm and orientation error ≤0.03 rad at the approach pose, home joint error ≤0.01 rad, tube changes ≤0.1 mm/0.1°, and no robot-environment or self-contact during the executed path. Gripper actuation and tube manipulation are outside this milestone.
++
++## Phases 4–9
+ 
+ **Status:** PENDING — governed by `docs/phases.md` and the phase gate process.
+diff --git a/src/tubesim/__main__.py b/src/tubesim/__main__.py
+--- a/src/tubesim/__main__.py
++++ b/src/tubesim/__main__.py
+@@ -9,7 +9,12 @@
+ 
+ from tubesim.config import load_configs
+ from tubesim.model.scene_builder import build_scene
+-from tubesim.simulation.runtime import run_headless, run_viewer
++from tubesim.simulation.runtime import (
++    _report_motion_result,
++    run_headless,
++    run_headless_motion_demo,
++    run_viewer,
++)
+ 
+ 
+ def main() -> int:
+@@ -20,9 +25,13 @@
+                         help="headless or viewer smoke-test duration in seconds")
+     parser.add_argument("--viewer-smoke-test", action="store_true",
+                         help="open and automatically close the viewer after duration")
++    parser.add_argument("--motion-demo", action="store_true",
++                        help="move above tube_00, hold, and return home")
+     args = parser.parse_args()
+     if args.duration <= 0:
+         parser.error("--duration must be positive")
++    if args.motion_demo and args.viewer_smoke_test:
++        parser.error("--motion-demo cannot be combined with --viewer-smoke-test")
+ 
+     project_root = Path(__file__).resolve().parents[2]
+     configs = load_configs(project_root / "configs")
+@@ -38,8 +47,12 @@
+         f"Panda source: {scene.panda_xml}\n"
+         f"Model: nq={model.nq} nv={model.nv} nu={model.nu} "
+         f"bodies={model.nbody} geoms={model.ngeom}\n"
+-        f"Dynamic tubes: {len(scene.tube_placements)}; free joints: {free_tubes}"
++        f"Dynamic tubes: {len(scene.tube_placements)}; free joints: {free_tubes}",
++        flush=True,
+     )
++    if args.motion_demo and args.headless:
++        _report_motion_result(run_headless_motion_demo(scene, configs))
++        return 0
+     if args.headless:
+         result = run_headless(scene, configs, args.duration)
+         print(
+@@ -47,7 +60,12 @@
+             f"initial contacts={result.contacts_at_reset}; deterministic reset={result.reset_deterministic}"
+         )
+         return 0
+-    run_viewer(scene, configs, args.duration if args.viewer_smoke_test else None)
++    run_viewer(
++        scene,
++        configs,
++        args.duration if args.viewer_smoke_test else None,
++        motion_demo=args.motion_demo,
++    )
+     if args.viewer_smoke_test:
+         print(f"Viewer launch smoke completed for {args.duration:.3f} s")
+     return 0
+diff --git a/src/tubesim/simulation/runtime.py b/src/tubesim/simulation/runtime.py
+--- a/src/tubesim/simulation/runtime.py
++++ b/src/tubesim/simulation/runtime.py
+@@ -68,8 +68,29 @@
+     return SmokeResult(steps, elapsed, contacts, deterministic)
+ 
+ 
++def run_headless_motion_demo(scene: SceneBundle,
++                             configs: dict[str, dict[str, Any]]):
++    """Run the complete approach/hold/home demonstration without a viewer."""
++    from tubesim.simulation.motion import execute_motion_demo
++
++    data = mujoco.MjData(scene.model)
++    return execute_motion_demo(scene, configs, data)
++
++
++def _report_motion_result(result: Any) -> None:
++    print(
++        f"Motion demo: target={result.target_position}; steps={result.steps}\n"
++        f"TCP error: position={result.position_error:.6g} m, "
++        f"orientation={result.orientation_error:.6g} rad\n"
++        f"Return-home max joint error={result.home_joint_error:.6g} rad\n"
++        f"Tube max change: translation={result.max_tube_translation:.6g} m, "
++        f"orientation={result.max_tube_orientation:.6g} rad\n"
++        f"Unexpected contact events={len(result.contact_events)}"
++    )
++
++
+ def run_viewer(scene: SceneBundle, configs: dict[str, dict[str, Any]],
+-               duration: float | None = None) -> None:
++               duration: float | None = None, motion_demo: bool = False) -> None:
+     """Open the passive MuJoCo viewer; press R to reset or close the window to exit."""
+     model = scene.model
+     data = mujoco.MjData(model)
+@@ -87,6 +108,26 @@
+         viewer.cam.distance = rendering["distance"]
+         viewer.cam.elevation = rendering["elevation"]
+         viewer.cam.azimuth = rendering["azimuth"]
++        if motion_demo:
++            from tubesim.simulation.motion import execute_motion_demo
++
++            render_fps = float(configs["simulation"]["rendering"]["fps"])
++            sync_interval = max(1, round(1.0 / (render_fps * model.opt.timestep)))
++            simulated_steps = 0
++
++            def step_and_render() -> None:
++                nonlocal simulated_steps
++                with viewer.lock():
++                    mujoco.mj_step(model, data)
++                simulated_steps += 1
++                if simulated_steps % sync_interval == 0:
++                    viewer.sync()
++
++            print("Viewer motion demo running: approach, hold, then return home", flush=True)
++            result = execute_motion_demo(scene, configs, data, step_and_render)
++            viewer.sync()
++            _report_motion_result(result)
++            return
+         while viewer.is_running():
+             tick = time.monotonic()
+             if reset_requested.is_set():
+diff --git a/src/tubesim/planning/__init__.py b/src/tubesim/planning/__init__.py
+new file mode 100644
+--- a/src/tubesim/planning/__init__.py
++++ b/src/tubesim/planning/__init__.py
+@@ -0,0 +1,2 @@
++"""Differential kinematics and bounded trajectory helpers."""
++
+diff --git a/src/tubesim/planning/ik.py b/src/tubesim/planning/ik.py
+new file mode 100644
+--- a/src/tubesim/planning/ik.py
++++ b/src/tubesim/planning/ik.py
+@@ -0,0 +1,155 @@
++"""Live-state Mink differential IK for the seven Panda arm joints."""
++
++from __future__ import annotations
++
++from dataclasses import dataclass
++from typing import Any
++
++import mink
++import mujoco
++import numpy as np
++from mink.constants import dof_width
++
++from tubesim.robot.arm_controller import set_arm_position_targets
++from tubesim.robot.robot_state import arm_joint_ids
++
++
++@dataclass(frozen=True)
++class IKStep:
++    """One live-state differential IK result."""
++
++    velocity: np.ndarray
++    arm_targets: np.ndarray
++
++
++def world_pose(position: np.ndarray, quaternion_wxyz: np.ndarray) -> mink.SE3:
++    """Build an absolute world-frame target transform from WXYZ quaternion and position."""
++    position = np.asarray(position, dtype=float)
++    quaternion = np.asarray(quaternion_wxyz, dtype=float)
++    if position.shape != (3,) or quaternion.shape != (4,):
++        raise ValueError("world pose requires position (3,) and WXYZ quaternion (4,)")
++    if not np.isfinite(position).all() or not np.isfinite(quaternion).all():
++        raise ValueError("world pose values must be finite")
++    norm = float(np.linalg.norm(quaternion))
++    if norm <= 1e-12:
++        raise ValueError("world pose quaternion must be nonzero")
++    rotation = mink.SO3(quaternion / norm)
++    return mink.SE3.from_rotation_and_translation(rotation, position)
++
++
++class DifferentialIK:
++    """Mink task and limits; every solve is synchronized to live MuJoCo qpos."""
++
++    def __init__(
++        self,
++        model: mujoco.MjModel,
++        configs: dict[str, dict[str, Any]],
++    ) -> None:
++        self.model = model
++        self.configs = configs
++        robot_config = configs["robot"]
++        ik_config = robot_config["inverse_kinematics"]
++        site_name = robot_config["robot"]["end_effector_site"]
++        if mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_SITE, site_name) < 0:
++            raise ValueError(f"missing configured end-effector site {site_name!r}")
++        self.site_name = site_name
++        self.dt = float(robot_config["control"]["velocity_integration_dt"])
++        simulation_dt = float(configs["simulation"]["simulation"]["timestep"])
++        if self.dt <= 0.0 or self.dt < simulation_dt:
++            raise ValueError("Mink integration period must be at least one simulation step")
++        substeps = self.dt / simulation_dt
++        if not np.isclose(substeps, round(substeps), atol=1e-9):
++            raise ValueError("Mink integration period must be an integer number of MuJoCo steps")
++        self.simulation_substeps = int(round(substeps))
++        self.solver = str(ik_config["qp_solver"])
++        self.damping = float(ik_config["damping"])
++        self.task = mink.FrameTask(
++            frame_name=site_name,
++            frame_type="site",
++            position_cost=float(ik_config["position_cost"]),
++            orientation_cost=float(ik_config["orientation_cost"]),
++            gain=float(ik_config["step_size"]),
++            lm_damping=float(ik_config["damping"]),
++        )
++        self.configuration_limit = mink.ConfigurationLimit(model, gain=0.95)
++        velocities = {
++            f"joint{index}": [float(value)]
++            for index, value in enumerate(robot_config["control"]["max_velocities"], start=1)
++        }
++        if len(velocities) != 7:
++            raise ValueError("exactly seven Panda arm velocity limits are required")
++        self.velocity_limit = mink.VelocityLimit(model, velocities=velocities)
++        self.posture_task = mink.PostureTask(
++            model,
++            cost=float(ik_config["posture_cost"]),
++        )
++        arm_dofs = {
++            dof
++            for joint_id in arm_joint_ids(model)
++            for dof in range(
++                int(model.jnt_dofadr[joint_id]),
++                int(model.jnt_dofadr[joint_id]) + dof_width(int(model.jnt_type[joint_id])),
++            )
++        }
++        frozen_dofs: list[int] = []
++        self.frozen_joint_names: list[str] = []
++        for joint_id in range(model.njnt):
++            name = mujoco.mj_id2name(model, mujoco.mjtObj.mjOBJ_JOINT, joint_id)
++            if name is None:
++                raise ValueError(f"compiled model has unnamed joint at id {joint_id}")
++            dof_start = int(model.jnt_dofadr[joint_id])
++            dofs = list(range(dof_start, dof_start + dof_width(int(model.jnt_type[joint_id]))))
++            if not set(dofs).issubset(arm_dofs):
++                self.frozen_joint_names.append(name)
++                frozen_dofs.extend(dofs)
++        if set(frozen_dofs) != set(range(model.nv)).difference(arm_dofs):
++            raise ValueError("non-arm DOF freeze map does not cover the compiled model")
++        self.frozen_dofs = tuple(frozen_dofs)
++        self.freeze_task = mink.DofFreezingTask(model, dof_indices=self.frozen_dofs)
++
++    def step(
++        self,
++        data: mujoco.MjData,
++        target_world: mink.SE3,
++        posture_target: np.ndarray | None = None,
++    ) -> IKStep:
++        """Solve from live MuJoCo state, integrate one step, and command arm servos."""
++        configuration = mink.Configuration(self.model, q=data.qpos.copy())
++        configuration.check_limits(safety_break=True)
++        self.task.set_target(target_world)
++        tasks: list[mink.Task] = [self.task]
++        if posture_target is not None:
++            posture_target = np.asarray(posture_target, dtype=float)
++            if posture_target.shape != (self.model.nq,) or not np.isfinite(posture_target).all():
++                raise ValueError("Mink posture target must be a finite full-model qpos vector")
++            self.posture_task.set_target(posture_target)
++            tasks.append(self.posture_task)
++        try:
++            velocity = mink.solve_ik(
++                configuration=configuration,
++                tasks=tasks,
++                dt=self.dt,
++                solver=self.solver,
++                damping=self.damping,
++                safety_break=True,
++                limits=[self.configuration_limit, self.velocity_limit],
++                constraints=[self.freeze_task],
++            )
++        except Exception as exc:
++            raise RuntimeError(f"Mink differential IK failed: {exc}") from exc
++        if velocity.shape != (self.model.nv,) or not np.isfinite(velocity).all():
++            raise RuntimeError("Mink returned an invalid full-model velocity vector")
++        if self.frozen_dofs and not np.allclose(velocity[list(self.frozen_dofs)], 0.0, atol=1e-9):
++            raise RuntimeError("Mink returned nonzero velocity for frozen non-arm DOFs")
++        configuration.integrate_inplace(velocity, self.dt)
++        targets = np.array(
++            [
++                configuration.data.qpos[self.model.jnt_qposadr[joint_id]]
++                for joint_id in arm_joint_ids(self.model)
++            ],
++            dtype=float,
++        )
++        buffer = float(self.configs["robot"]["inverse_kinematics"]["joint_limit_buffer"])
++        targets = set_arm_position_targets(self.model, data, targets, buffer)
++        return IKStep(velocity=velocity, arm_targets=targets)
++
+diff --git a/src/tubesim/planning/trajectory.py b/src/tubesim/planning/trajectory.py
+new file mode 100644
+--- a/src/tubesim/planning/trajectory.py
++++ b/src/tubesim/planning/trajectory.py
+@@ -0,0 +1,30 @@
++"""Smooth minimum-jerk pose and joint target interpolation."""
++
++from __future__ import annotations
++
++import mink
++import numpy as np
++
++
++def minimum_jerk_fraction(fraction: float) -> float:
++    """Return a clamped quintic time-scaling fraction with zero endpoint speed."""
++    value = float(np.clip(fraction, 0.0, 1.0))
++    return value**3 * (10.0 + value * (-15.0 + 6.0 * value))
++
++
++def interpolate_pose(start: mink.SE3, target: mink.SE3, fraction: float) -> mink.SE3:
++    """Interpolate translation linearly in W and orientation with SO(3) SLERP."""
++    scale = minimum_jerk_fraction(fraction)
++    position = start.translation() + scale * (target.translation() - start.translation())
++    rotation = start.rotation().interpolate(target.rotation(), scale)
++    return mink.SE3.from_rotation_and_translation(rotation, position)
++
++
++def interpolate_joints(start: np.ndarray, target: np.ndarray, fraction: float) -> np.ndarray:
++    """Interpolate joint vectors with the same minimum-jerk time scaling."""
++    start = np.asarray(start, dtype=float)
++    target = np.asarray(target, dtype=float)
++    if start.shape != target.shape or start.ndim != 1:
++        raise ValueError("joint interpolation endpoints must be same-shaped vectors")
++    return start + minimum_jerk_fraction(fraction) * (target - start)
++
+diff --git a/src/tubesim/robot/__init__.py b/src/tubesim/robot/__init__.py
+new file mode 100644
+--- a/src/tubesim/robot/__init__.py
++++ b/src/tubesim/robot/__init__.py
+@@ -0,0 +1,2 @@
++"""Robot state and arm control interfaces."""
++
+diff --git a/src/tubesim/robot/arm_controller.py b/src/tubesim/robot/arm_controller.py
+new file mode 100644
+--- a/src/tubesim/robot/arm_controller.py
++++ b/src/tubesim/robot/arm_controller.py
+@@ -0,0 +1,46 @@
++"""Safe joint-position target delivery to the original Panda arm servos."""
++
++from __future__ import annotations
++
++import numpy as np
++import mujoco
++
++from tubesim.robot.robot_state import arm_actuator_ids, arm_joint_ids
++
++
++def clamp_arm_targets(
++    model: mujoco.MjModel,
++    targets: np.ndarray,
++    joint_limit_buffer: float = 0.0,
++) -> np.ndarray:
++    """Validate and clamp seven arm targets to compiled limits and a safety margin."""
++    target = np.asarray(targets, dtype=float)
++    if target.shape != (7,) or not np.isfinite(target).all():
++        raise ValueError("arm position targets must be a finite seven-element vector")
++    if joint_limit_buffer < 0:
++        raise ValueError("joint limit buffer cannot be negative")
++    bounds = np.array([model.jnt_range[joint_id] for joint_id in arm_joint_ids(model)])
++    lower = bounds[:, 0] + joint_limit_buffer
++    upper = bounds[:, 1] - joint_limit_buffer
++    if np.any(lower > upper):
++        raise ValueError("joint limit buffer leaves an empty Panda joint range")
++    return np.clip(target, lower, upper)
++
++
++def set_arm_position_targets(
++    model: mujoco.MjModel,
++    data: mujoco.MjData,
++    targets: np.ndarray,
++    joint_limit_buffer: float = 0.0,
++) -> np.ndarray:
++    """Write seven position targets without changing any non-arm actuator control."""
++    bounded = clamp_arm_targets(model, targets, joint_limit_buffer)
++    for actuator_id, target in zip(arm_actuator_ids(model), bounded, strict=True):
++        if not model.actuator_ctrllimited[actuator_id]:
++            raise ValueError(f"Panda position actuator {actuator_id} has no control limit")
++        low, high = model.actuator_ctrlrange[actuator_id]
++        if target < low - 1e-9 or target > high + 1e-9:
++            raise ValueError(f"arm target {target} exceeds actuator {actuator_id} control range")
++        data.ctrl[actuator_id] = target
++    return bounded
++
+diff --git a/src/tubesim/robot/robot_state.py b/src/tubesim/robot/robot_state.py
+new file mode 100644
+--- a/src/tubesim/robot/robot_state.py
++++ b/src/tubesim/robot/robot_state.py
+@@ -0,0 +1,81 @@
++"""Read the arm joints and configured TCP from a compiled MuJoCo model."""
++
++from __future__ import annotations
++
++from dataclasses import dataclass
++
++import mujoco
++import numpy as np
++
++
++@dataclass(frozen=True)
++class ArmState:
++    """Current arm joint state and TCP pose in world coordinates."""
++
++    position: np.ndarray
++    velocity: np.ndarray
++    tcp_position: np.ndarray
++    tcp_rotation: np.ndarray
++
++
++def arm_joint_ids(model: mujoco.MjModel) -> tuple[int, ...]:
++    """Return compiled joint IDs in Panda arm order, validating all seven names."""
++    ids = tuple(
++        mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT, f"joint{index}")
++        for index in range(1, 8)
++    )
++    if any(joint_id < 0 for joint_id in ids):
++        raise ValueError("compiled Panda model is missing one or more arm joints")
++    if any(model.jnt_type[joint_id] != mujoco.mjtJoint.mjJNT_HINGE for joint_id in ids):
++        raise ValueError("all seven Panda arm joints must be hinge joints")
++    return ids
++
++
++def arm_actuator_ids(model: mujoco.MjModel) -> tuple[int, ...]:
++    """Map the seven arm joints to their original joint-position actuators."""
++    result: list[int] = []
++    for joint_id in arm_joint_ids(model):
++        matches = [
++            actuator_id
++            for actuator_id in range(model.nu)
++            if model.actuator_trntype[actuator_id] == mujoco.mjtTrn.mjTRN_JOINT
++            and model.actuator_trnid[actuator_id, 0] == joint_id
++        ]
++        if len(matches) != 1:
++            joint_name = mujoco.mj_id2name(model, mujoco.mjtObj.mjOBJ_JOINT, joint_id)
++            raise ValueError(f"expected one original position actuator for {joint_name}")
++        actuator_id = matches[0]
++        name = mujoco.mj_id2name(model, mujoco.mjtObj.mjOBJ_ACTUATOR, actuator_id)
++        if name != f"actuator{len(result) + 1}":
++            raise ValueError(f"unexpected Panda actuator mapping for arm joint: {name}")
++        result.append(actuator_id)
++    if len(set(result)) != 7:
++        raise ValueError("Panda arm actuators must map one-to-one to arm joints")
++    return tuple(result)
++
++
++def read_arm_state(
++    model: mujoco.MjModel,
++    data: mujoco.MjData,
++    site_name: str = "labarm_tcp",
++) -> ArmState:
++    """Read the seven arm hinge states and TCP world pose from current MuJoCo data."""
++    positions = np.array(
++        [data.qpos[model.jnt_qposadr[joint_id]] for joint_id in arm_joint_ids(model)],
++        dtype=float,
++    )
++    velocities = np.array(
++        [data.qvel[model.jnt_dofadr[joint_id]] for joint_id in arm_joint_ids(model)],
++        dtype=float,
++    )
++    site_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_SITE, site_name)
++    if site_id < 0:
++        raise ValueError(f"compiled model is missing TCP site {site_name!r}")
++    mujoco.mj_forward(model, data)
++    return ArmState(
++        position=positions,
++        velocity=velocities,
++        tcp_position=data.site_xpos[site_id].copy(),
++        tcp_rotation=data.site_xmat[site_id].reshape(3, 3).copy(),
++    )
++
+diff --git a/src/tubesim/simulation/motion.py b/src/tubesim/simulation/motion.py
+new file mode 100644
+--- a/src/tubesim/simulation/motion.py
++++ b/src/tubesim/simulation/motion.py
+@@ -0,0 +1,276 @@
++"""Approach, hold, and return-home motion with collision and tube-state checks."""
++
++from __future__ import annotations
++
++import math
++from dataclasses import dataclass
++from typing import Any, Callable
++
++import mink
++import mujoco
++import numpy as np
++
++from tubesim.planning.ik import DifferentialIK, world_pose
++from tubesim.planning.trajectory import interpolate_joints
++from tubesim.robot.robot_state import arm_joint_ids, read_arm_state
++from tubesim.simulation.runtime import reset_simulation
++
++
++StepCallback = Callable[[], None]
++
++
++@dataclass(frozen=True)
++class MotionResult:
++    """Measured outcome of the complete approach, hold, and home-return sequence."""
++
++    target_position: tuple[float, float, float]
++    position_error: float
++    orientation_error: float
++    home_joint_error: float
++    max_tube_translation: float
++    max_tube_orientation: float
++    steps: int
++    contact_events: tuple[str, ...]
++
++
++def _rotation_error(actual: np.ndarray, target: np.ndarray) -> float:
++    relative = target.T @ actual
++    cosine = float(np.clip((np.trace(relative) - 1.0) / 2.0, -1.0, 1.0))
++    return math.acos(cosine)
++
++
++def _tube_poses(
++    model: mujoco.MjModel,
++    data: mujoco.MjData,
++    tube_names: tuple[str, ...],
++) -> dict[str, tuple[np.ndarray, np.ndarray]]:
++    mujoco.mj_forward(model, data)
++    poses: dict[str, tuple[np.ndarray, np.ndarray]] = {}
++    for name in tube_names:
++        body_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_BODY, name)
++        if body_id < 0:
++            raise ValueError(f"missing dynamic tube body {name!r}")
++        poses[name] = (data.xpos[body_id].copy(), data.xmat[body_id].reshape(3, 3).copy())
++    return poses
++
++
++def _geom_name(model: mujoco.MjModel, geom_id: int) -> str:
++    geom = mujoco.mj_id2name(model, mujoco.mjtObj.mjOBJ_GEOM, geom_id) or f"geom_{geom_id}"
++    body_id = int(model.geom_bodyid[geom_id])
++    body = mujoco.mj_id2name(model, mujoco.mjtObj.mjOBJ_BODY, body_id) or "world"
++    return f"{body}/{geom}"
++
++
++def _is_descendant(model: mujoco.MjModel, body_id: int, ancestor_id: int) -> bool:
++    current = body_id
++    while current > 0:
++        if current == ancestor_id:
++            return True
++        current = int(model.body_parentid[current])
++    return body_id == ancestor_id
++
++
++def _unexpected_robot_contacts(
++    model: mujoco.MjModel,
++    data: mujoco.MjData,
++    robot_geom_ids: set[int],
++) -> tuple[str, ...]:
++    events: list[str] = []
++    for index in range(data.ncon):
++        contact = data.contact[index]
++        first, second = int(contact.geom1), int(contact.geom2)
++        first_robot, second_robot = first in robot_geom_ids, second in robot_geom_ids
++        if not (first_robot or second_robot):
++            continue
++        category = "robot self-collision" if first_robot and second_robot else "robot-environment contact"
++        events.append(f"{category}: {_geom_name(model, first)} <-> {_geom_name(model, second)}")
++    return tuple(events)
++
++
++def execute_motion_demo(
++    scene: Any,
++    configs: dict[str, dict[str, Any]],
++    data: mujoco.MjData,
++    step_callback: StepCallback | None = None,
++) -> MotionResult:
++    """Move above tube_00, hold, return home, and verify actual state and contacts."""
++    model = scene.model
++    robot_cfg = configs["robot"]
++    demo_cfg = robot_cfg["motion_demo"]
++    reset_simulation(scene, data, configs)
++    home = np.asarray(robot_cfg["workspace"]["home_position"], dtype=float)
++    initial_state = read_arm_state(model, data, robot_cfg["robot"]["end_effector_site"])
++    if not np.allclose(initial_state.position, home, atol=1e-9):
++        raise RuntimeError("motion demo did not start at configured Panda home")
++
++    tube_name = str(demo_cfg["selected_tube"])
++    placement = next((item for item in scene.tube_placements if item.body_name == tube_name), None)
++    if placement is None:
++        raise ValueError(f"selected motion-demo tube does not exist: {tube_name}")
++    waypoint_config = demo_cfg["approach_waypoints"]
++    if not waypoint_config:
++        raise ValueError("motion demo requires at least one approach waypoint")
++    waypoint_positions = [np.asarray(item["joint_positions"], dtype=float) for item in waypoint_config]
++    if any(position.shape != (7,) for position in waypoint_positions):
++        raise ValueError("each approach waypoint must contain seven arm joint positions")
++    grasp_height = float(configs["gripper"]["v_groove_geometry"]["grasp_center_from_body_bottom"])
++    final_tcp_height = float(waypoint_config[-1]["tcp_height_from_tube_body_bottom"])
++    if not np.isclose(final_tcp_height, grasp_height + float(demo_cfg["approach_clearance"])):
++        raise ValueError("last approach waypoint must match grasp height plus approach clearance")
++    target_position = np.asarray(placement.position, dtype=float) + np.array(
++        [0.0, 0.0, final_tcp_height]
++    )
++    target_rotation = np.asarray(demo_cfg["target_quaternion_wxyz"], dtype=float)
++    target = world_pose(target_position, target_rotation)
++    ik = DifferentialIK(model, configs)
++    reference_data = mujoco.MjData(model)
++    reference_base_qpos = data.qpos.copy()
++
++    def reference_pose(arm_positions: np.ndarray) -> tuple[mink.SE3, np.ndarray]:
++        reference_data.qpos[:] = reference_base_qpos
++        for joint_id, position in zip(arm_joint_ids(model), arm_positions, strict=True):
++            reference_data.qpos[model.jnt_qposadr[joint_id]] = position
++        mujoco.mj_forward(model, reference_data)
++        site_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_SITE, ik.site_name)
++        pose = mink.SE3.from_rotation_and_translation(
++            mink.SO3.from_matrix(reference_data.site_xmat[site_id].reshape(3, 3)),
++            reference_data.site_xpos[site_id].copy(),
++        )
++        return pose, reference_data.qpos.copy()
++
++    approach_joint_reference = waypoint_positions[-1]
++    reference_target, _ = reference_pose(approach_joint_reference)
++    target_position_error = float(np.linalg.norm(reference_target.translation() - target_position))
++    target_orientation_error = _rotation_error(
++        reference_target.rotation().as_matrix(), target.rotation().as_matrix()
++    )
++    if (target_position_error > float(demo_cfg["position_tolerance"])
++            or target_orientation_error > float(demo_cfg["orientation_tolerance"])):
++        raise ValueError(
++            "configured approach joint reference does not produce the configured TCP target"
++        )
++    for waypoint, joint_positions in zip(waypoint_config, waypoint_positions, strict=True):
++        pose, _ = reference_pose(joint_positions)
++        expected_position = np.asarray(placement.position, dtype=float) + np.array(
++            [0.0, 0.0, float(waypoint["tcp_height_from_tube_body_bottom"])]
++        )
++        position_error = float(np.linalg.norm(pose.translation() - expected_position))
++        orientation_error = _rotation_error(
++            pose.rotation().as_matrix(), target.rotation().as_matrix()
++        )
++        if (position_error > float(demo_cfg["position_tolerance"])
++                or orientation_error > float(demo_cfg["orientation_tolerance"])):
++            raise ValueError("approach waypoint does not match its configured world TCP pose")
++    tube_names = tuple(item.body_name for item in scene.tube_placements)
++    tube_initial = _tube_poses(model, data, tube_names)
++    root_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_BODY, "link0")
++    if root_id < 0:
++        raise ValueError("compiled Panda model has no link0 body")
++    robot_geom_ids = {
++        geom_id
++        for geom_id in range(model.ngeom)
++        if _is_descendant(model, int(model.geom_bodyid[geom_id]), root_id)
++    }
++    contact_events: list[str] = []
++    step_count = 0
++
++    def step() -> None:
++        nonlocal step_count
++        if step_callback is None:
++            mujoco.mj_step(model, data)
++        else:
++            step_callback()
++        step_count += 1
++        if not np.isfinite(data.qpos).all() or not np.isfinite(data.qvel).all():
++            raise RuntimeError("motion demo produced non-finite MuJoCo state")
++        events = _unexpected_robot_contacts(model, data, robot_geom_ids)
++        if events:
++            contact_events.extend(events)
++            raise RuntimeError("unexpected contact during motion: " + events[0])
++
++    def move_joint_segment(start: np.ndarray, finish: np.ndarray, duration: float) -> None:
++        segment_steps = max(1, math.ceil(float(duration) / ik.dt))
++        for segment_index in range(1, segment_steps + 1):
++            desired = interpolate_joints(start, finish, segment_index / segment_steps)
++            desired_pose, posture = reference_pose(desired)
++            ik.step(data, desired_pose, posture_target=posture)
++            for _ in range(ik.simulation_substeps):
++                step()
++
++    path_positions = [home, *waypoint_positions]
++    path_durations = [float(item["duration"]) for item in waypoint_config]
++    for index, duration in enumerate(path_durations):
++        move_joint_segment(path_positions[index], path_positions[index + 1], duration)
++    target_rotation_matrix = target.rotation().as_matrix()
++
++    def target_errors() -> tuple[float, float]:
++        state = read_arm_state(model, data, ik.site_name)
++        return (
++            float(np.linalg.norm(state.tcp_position - target_position)),
++            _rotation_error(state.tcp_rotation, target_rotation_matrix),
++        )
++
++    position_error, orientation_error = target_errors()
++    timeout_steps = math.ceil(float(demo_cfg["convergence_timeout"]) / ik.dt)
++    for _ in range(timeout_steps):
++        if (position_error <= float(demo_cfg["position_tolerance"])
++                and orientation_error <= float(demo_cfg["orientation_tolerance"])):
++            break
++        desired_pose, posture = reference_pose(approach_joint_reference)
++        ik.step(data, desired_pose, posture_target=posture)
++        for _ in range(ik.simulation_substeps):
++            step()
++        position_error, orientation_error = target_errors()
++    if position_error > float(demo_cfg["position_tolerance"]):
++        raise RuntimeError(f"TCP approach position error {position_error:.6f} m exceeds tolerance")
++    if orientation_error > float(demo_cfg["orientation_tolerance"]):
++        raise RuntimeError(f"TCP approach orientation error {orientation_error:.6f} rad exceeds tolerance")
++
++    hold_steps = math.ceil(float(demo_cfg["hold_duration"]) / ik.dt)
++    for _ in range(hold_steps):
++        desired_pose, posture = reference_pose(approach_joint_reference)
++        ik.step(data, desired_pose, posture_target=posture)
++        for _ in range(ik.simulation_substeps):
++            step()
++
++    for index in range(len(path_durations) - 1, -1, -1):
++        move_joint_segment(path_positions[index + 1], path_positions[index], path_durations[index])
++    home_pose, home_posture = reference_pose(home)
++    settle_steps = math.ceil(float(demo_cfg["return_settle_duration"]) / ik.dt)
++    for _ in range(settle_steps):
++        final_state = read_arm_state(model, data, ik.site_name)
++        if float(np.max(np.abs(final_state.position - home))) <= float(
++            demo_cfg["home_joint_tolerance"]
++        ):
++            break
++        ik.step(data, home_pose, posture_target=home_posture)
++        for _ in range(ik.simulation_substeps):
++            step()
++
++    final_state = read_arm_state(model, data, ik.site_name)
++    home_error = float(np.max(np.abs(final_state.position - home)))
++    if home_error > float(demo_cfg["home_joint_tolerance"]):
++        raise RuntimeError(f"home joint error {home_error:.6f} rad exceeds tolerance")
++    tube_final = _tube_poses(model, data, tube_names)
++    translations = [
++        float(np.linalg.norm(tube_final[name][0] - tube_initial[name][0])) for name in tube_names
++    ]
++    rotations = [
++        _rotation_error(tube_final[name][1], tube_initial[name][1]) for name in tube_names
++    ]
++    max_translation, max_orientation = max(translations, default=0.0), max(rotations, default=0.0)
++    if max_translation > float(demo_cfg["tube_translation_tolerance"]):
++        raise RuntimeError(f"tube translation {max_translation:.9g} m exceeds tolerance")
++    if max_orientation > float(demo_cfg["tube_orientation_tolerance"]):
++        raise RuntimeError(f"tube orientation change {max_orientation:.9g} rad exceeds tolerance")
++    return MotionResult(
++        target_position=tuple(float(value) for value in target_position),
++        position_error=position_error,
++        orientation_error=orientation_error,
++        home_joint_error=home_error,
++        max_tube_translation=max_translation,
++        max_tube_orientation=max_orientation,
++        steps=step_count,
++        contact_events=tuple(contact_events),
++    )
++
+diff --git a/tests/test_kinematics.py b/tests/test_kinematics.py
+new file mode 100644
+--- a/tests/test_kinematics.py
++++ b/tests/test_kinematics.py
+@@ -0,0 +1,81 @@
++"""Live-state Mink differential IK and non-arm DOF freezing tests."""
++
++from pathlib import Path
++
++import mujoco
++import mink
++import numpy as np
++import pytest
++from mink.constants import dof_width
++
++from tubesim.config import load_configs
++from tubesim.model.scene_builder import build_scene
++from tubesim.planning.ik import DifferentialIK, world_pose
++from tubesim.robot.robot_state import arm_joint_ids
++from tubesim.simulation.runtime import reset_simulation
++
++
++@pytest.fixture(scope="module")
++def scene_and_configs():
++    root = Path(__file__).resolve().parents[1]
++    configs = load_configs(root / "configs")
++    return build_scene(configs, root / "configs"), configs
++
++
++def test_differential_ik_freezes_fingers_and_every_tube_dof(scene_and_configs):
++    scene, configs = scene_and_configs
++    model = scene.model
++    ik = DifferentialIK(model, configs)
++    arm_dofs = {
++        dof
++        for joint_id in arm_joint_ids(model)
++        for dof in range(
++            int(model.jnt_dofadr[joint_id]),
++            int(model.jnt_dofadr[joint_id]) + dof_width(int(model.jnt_type[joint_id])),
++        )
++    }
++    expected_frozen: set[int] = set()
++    for name in ("finger_joint1", "finger_joint2", *(f"tube_{i:02d}_free" for i in range(8))):
++        joint_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT, name)
++        assert joint_id >= 0
++        start = int(model.jnt_dofadr[joint_id])
++        expected_frozen.update(
++            range(start, start + dof_width(int(model.jnt_type[joint_id])))
++        )
++    assert set(ik.frozen_dofs) == set(range(model.nv)) - arm_dofs
++    assert expected_frozen.issubset(set(ik.frozen_dofs))
++    assert {"finger_joint1", "finger_joint2"}.issubset(set(ik.frozen_joint_names))
++
++    data = mujoco.MjData(model)
++    reset_simulation(scene, data, configs)
++    current_site = data.site_xpos[0].copy()
++    target = world_pose(current_site + np.array([0.001, 0.0, 0.0]), np.array([1.0, 0, 0, 0]))
++    result = ik.step(data, target)
++    assert result.velocity.shape == (model.nv,)
++    assert np.isfinite(result.velocity).all()
++    assert np.allclose(result.velocity[list(ik.frozen_dofs)], 0.0, atol=1e-9)
++    arm_velocity = np.array([result.velocity[model.jnt_dofadr[jid]] for jid in arm_joint_ids(model)])
++    assert np.all(np.abs(arm_velocity) <= np.asarray(configs["robot"]["control"]["max_velocities"]) + 1e-9)
++
++
++def test_each_mink_update_uses_current_mujoco_qpos(scene_and_configs, monkeypatch):
++    scene, configs = scene_and_configs
++    model = scene.model
++    data = mujoco.MjData(model)
++    reset_simulation(scene, data, configs)
++    joint_id = arm_joint_ids(model)[0]
++    data.qpos[model.jnt_qposadr[joint_id]] += 0.02
++    mujoco.mj_forward(model, data)
++    live_qpos = data.qpos.copy()
++    ik = DifferentialIK(model, configs)
++    target = world_pose(data.site_xpos[0].copy(), np.array([1.0, 0.0, 0.0, 0.0]))
++    captured: list[np.ndarray] = []
++
++    def fake_solve(configuration, **kwargs):
++        captured.append(configuration.data.qpos.copy())
++        return np.zeros(model.nv)
++
++    monkeypatch.setattr(mink, "solve_ik", fake_solve)
++    ik.step(data, target)
++    assert len(captured) == 1
++    assert np.array_equal(captured[0], live_qpos)
+diff --git a/tests/test_motion.py b/tests/test_motion.py
+new file mode 100644
+--- a/tests/test_motion.py
++++ b/tests/test_motion.py
+@@ -0,0 +1,22 @@
++"""Headless physical approach, hold, and return-home acceptance test."""
++
++from pathlib import Path
++
++from tubesim.config import load_configs
++from tubesim.model.scene_builder import build_scene
++from tubesim.simulation.runtime import run_headless_motion_demo
++
++
++def test_headless_motion_demo_reaches_target_returns_home_and_preserves_tubes():
++    root = Path(__file__).resolve().parents[1]
++    configs = load_configs(root / "configs")
++    scene = build_scene(configs, root / "configs")
++    result = run_headless_motion_demo(scene, configs)
++    demo = configs["robot"]["motion_demo"]
++    assert result.position_error <= demo["position_tolerance"]
++    assert result.orientation_error <= demo["orientation_tolerance"]
++    assert result.home_joint_error <= demo["home_joint_tolerance"]
++    assert result.max_tube_translation <= demo["tube_translation_tolerance"]
++    assert result.max_tube_orientation <= demo["tube_orientation_tolerance"]
++    assert result.contact_events == ()
++
+diff --git a/tests/test_robot.py b/tests/test_robot.py
+new file mode 100644
+--- a/tests/test_robot.py
++++ b/tests/test_robot.py
+@@ -0,0 +1,84 @@
++"""Robot state, actuator mapping, and world-frame tool orientation tests."""
++
++import mujoco
++import numpy as np
++import pytest
++
++from tubesim.config import load_configs
++from tubesim.model.scene_builder import build_scene
++from tubesim.robot.arm_controller import set_arm_position_targets
++from tubesim.robot.robot_state import arm_actuator_ids, arm_joint_ids, read_arm_state
++from tubesim.planning.ik import world_pose
++
++
++@pytest.fixture(scope="module")
++def scene_and_configs():
++    from pathlib import Path
++
++    root = Path(__file__).resolve().parents[1]
++    configs = load_configs(root / "configs")
++    return build_scene(configs, root / "configs"), configs
++
++
++def test_home_state_and_original_arm_actuator_mapping(scene_and_configs):
++    scene, configs = scene_and_configs
++    model = scene.model
++    data = mujoco.MjData(model)
++    from tubesim.simulation.runtime import reset_simulation
++
++    reset_simulation(scene, data, configs)
++    assert read_arm_state(model, data).position == pytest.approx(
++        configs["robot"]["workspace"]["home_position"]
++    )
++    assert arm_actuator_ids(model) == tuple(range(7))
++    for index, joint_id in enumerate(arm_joint_ids(model)):
++        assert model.actuator_trntype[index] == mujoco.mjtTrn.mjTRN_JOINT
++        assert model.actuator_trnid[index, 0] == joint_id
++    assert model.nu == 8 and model.ntendon == 1 and model.neq == 1
++    tendon_control = float(data.ctrl[7])
++    targets = np.asarray(configs["robot"]["workspace"]["home_position"]) + 0.01
++    set_arm_position_targets(model, data, targets, joint_limit_buffer=0.0)
++    assert data.ctrl[:7] == pytest.approx(targets)
++    assert data.ctrl[7] == tendon_control
++
++
++def test_world_tcp_target_axes_and_upright_fingertip_geometry(scene_and_configs):
++    scene, configs = scene_and_configs
++    orientation = np.asarray(configs["robot"]["motion_demo"]["target_quaternion_wxyz"])
++    tube_position = np.asarray(scene.tube_placements[0].position)
++    height = configs["robot"]["motion_demo"]["approach_waypoints"][-1][
++        "tcp_height_from_tube_body_bottom"
++    ]
++    target = world_pose(tube_position + np.array([0.0, 0.0, height]), orientation)
++    rotation = target.rotation().as_matrix()
++    assert rotation @ np.array([0.0, 0.0, 1.0]) == pytest.approx([0.0, 0.0, 1.0])
++    assert rotation @ np.array([0.0, 1.0, 0.0]) == pytest.approx([0.0, 1.0, 0.0])
++    assert np.linalg.det(rotation) == pytest.approx(1.0)
++
++    model = scene.model
++    data = mujoco.MjData(model)
++    from tubesim.simulation.runtime import reset_simulation
++
++    reset_simulation(scene, data, configs)
++    approach_joints = np.asarray(
++        configs["robot"]["motion_demo"]["approach_waypoints"][-1]["joint_positions"]
++    )
++    for joint_id, position in zip(arm_joint_ids(model), approach_joints, strict=True):
++        data.qpos[model.jnt_qposadr[joint_id]] = position
++    mujoco.mj_forward(model, data)
++    tcp_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_SITE, "labarm_tcp")
++    tcp_rotation = data.site_xmat[tcp_id].reshape(3, 3)
++    assert tcp_rotation @ np.array([0.0, 0.0, 1.0]) == pytest.approx([0.0, 0.0, 1.0], abs=1e-5)
++    assert tcp_rotation @ np.array([0.0, 1.0, 0.0]) == pytest.approx([0.0, 1.0, 0.0], abs=1e-5)
++    for finger in ("left_finger", "right_finger"):
++        finger_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_BODY, finger)
++        for side in ("negative_x", "positive_x"):
++            geom_id = mujoco.mj_name2id(
++                model, mujoco.mjtObj.mjOBJ_GEOM, f"{finger}_v_contact_{side}"
++            )
++            assert geom_id >= 0
++            assert model.geom_bodyid[geom_id] == finger_id
++            # The V face boxes rotate about their local Z axis, preserving the tube axis.
++            face_tube_axis = data.geom_xmat[geom_id].reshape(3, 3)[:, 2]
++            assert face_tube_axis == pytest.approx([0.0, 0.0, 1.0], abs=1e-5)
++

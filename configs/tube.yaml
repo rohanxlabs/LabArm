@@ -11,18 +11,18 @@ dimensions:
   body_diameter: 0.013       # m, ASSUMED nominal family size; exact drawing pending
   body_length: 0.075         # m, ASSUMED nominal family size; exact drawing pending
   body_wall_thickness: 0.001 # m, ASSUMED; collision body is a solid cylinder
-  cap_diameter: 0.0165       # m, PROVISIONAL secondary family reference
+  cap_diameter: 0.013        # m, TUNABLE showcase simplification; 6.5 mm radius
   cap_height: 0.006          # m, DERIVED: 0.081 - 0.075
   total_length: 0.081        # m, PROVISIONAL secondary family reference
 
 physical_properties:
   mass: 0.008 # kg, ASSUMED empty tube + cap
-  body_mass: 0.00708669671873362 # kg, DERIVED effective-density allocation
-  cap_mass: 0.00091330328126638 # kg, DERIVED effective-density allocation
-  com_offset: [0.0, 0.0, 0.0421235978614111] # m from body-bottom frame origin
+  body_mass: 0.007407407407407407 # kg, DERIVED effective-density allocation
+  cap_mass: 0.0005925925925925926 # kg, DERIVED effective-density allocation
+  com_offset: [0.0, 0.0, 0.0405] # m from body-bottom frame origin
   inertia_model: "two_solid_cylinders_parallel_axis"
-  inertia_com: [4.74204710661193e-6, 4.74204710661193e-6, 1.80787320473844e-7] # kg m^2
-  effective_density: 711.87869852754 # kg/m^3, DERIVED collision-volume density
+  inertia_com: [4.4585e-6, 4.4585e-6, 1.69e-7] # kg m^2
+  effective_density: 744.0949929053475 # kg/m^3, DERIVED collision-volume density
   mass_model_assumption: "uniform effective density over two coaxial solid-cylinder collision volumes; not measured part inertia"
   body_frame_origin: "body bottom centre; +Z toward cap"
 
@@ -54,7 +54,7 @@ categories:
 collision:
   rigid_body: "one independent dynamic body with one free joint"
   body_geom: {type: cylinder, diameter: 0.013, length: 0.075, center_z: 0.0375}
-  cap_geom: {type: cylinder, diameter: 0.0165, length: 0.006, center_z: 0.078}
+  cap_geom: {type: cylinder, diameter: 0.013, length: 0.006, center_z: 0.078}
   body_and_cap_share_body: true
 
 tube_count: 8

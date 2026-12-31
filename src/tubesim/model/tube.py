@@ -7,6 +7,11 @@ from typing import Any
 
 import mujoco
 
+from tubesim.gripper.controller import (
+    finger_position_for_opening,
+    set_gripper_position,
+)
+
 
 @dataclass(frozen=True)
 class TubePlacement:
@@ -103,16 +108,17 @@ def initialize_state(
         data.ctrl[index - 1] = position
 
     gripper = configs["gripper"]["actuation"]
-    finger_position = (gripper["max_opening"] - gripper["design_grasp_opening"]) / 2
+    finger_position = finger_position_for_opening(
+        model, configs, float(gripper["max_opening"])
+    )
     for name in ("finger_joint1", "finger_joint2"):
         joint_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT, name)
         if joint_id < 0:
             raise ValueError(f"missing Panda finger joint {name}")
         data.qpos[model.jnt_qposadr[joint_id]] = finger_position
-    actuator_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_ACTUATOR, "actuator8")
-    if actuator_id >= 0:
-        tendon_length = finger_position
-        data.ctrl[actuator_id] = tendon_length / 0.04 * 255.0
+    set_gripper_position(
+        model, data, configs, float(gripper["max_opening"])
+    )
 
     for placement in placements:
         joint_id = mujoco.mj_name2id(

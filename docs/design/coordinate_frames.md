@@ -17,7 +17,9 @@ Every frame is right-handed. Pose transforms map coordinates in a child frame in
 
 Rack translations in T are respectively `[0.10,0,0]`, `[0.20,-0.15,0]`, `[0.20,0.15,0]`, `[0,-0.15,0]`, and `[0,0.15,0]`, all metres, with identity rotations. Thus their W origins are obtained by adding `[0.30,0,0]`. The table bottom-centre is `[0.30,0,-0.75]` in W and its assumed surface is z=0.
 
-The selected nominal Panda hand-to-TCP transform is translation `[0,0,0.1029] m` and identity rotation, expressed in H. This 102.9 mm offset is derived from the installed Menagerie `left_finger` body position and its largest stock collision pad centre. The original model has no TCP site, so the Phase 2 scene adds `labarm_tcp` at the derived datum. The custom adapter measurement remains deferred.
+The Panda hand-to-TCP transform is translation `[0,0,0.1029] m` and quaternion `[0,1,0,0]` in `[w,x,y,z]` order, expressed in H. The translation is derived from the installed Menagerie finger-body offset plus the largest stock collision-pad centre. The 180-degree hand-local X rotation maps TCP +Z toward the tube cap and TCP +Y along the jaw-closing axis; it changes orientation without changing the contact-centre origin. The original model has no TCP site, so the scene adds `labarm_tcp` at this derived datum and uses the configured full transform. The custom adapter measurement remains deferred.
+
+The Phase 3 motion-demo target retains identity world orientation. The separate Phase 4A.1 grasp target uses a 45-degree yaw about world +Z so the open V-groove clears adjacent input-rack tube caps. At the grasp pose, TCP +Z remains vertical along the tube and TCP +Y remains the horizontal jaw-closing axis.
 
 ## Mounting assumptions and limits
 

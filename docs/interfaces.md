@@ -377,7 +377,8 @@ The compiled Phase 2 scene has `nu=8` and `nv=57`: actuator 8 drives the origina
 
 **Module**: `tubesim.gripper.controller`
 
-**Responsibility**: Command gripper opening/closing
+**Responsibility**: Convert the configured V-vertex-plane opening to synchronized
+finger-joint position and command the original Panda tendon actuator (`actuator8`).
 
 **Functions**:
 
@@ -385,6 +386,7 @@ The compiled Phase 2 scene has `nu=8` and `nv=57`: actuator 8 drives the origina
 def set_gripper_position(
     model: mujoco.MjModel,
     data: mujoco.MjData,
+    configs: dict[str, dict[str, Any]],
     target_width: float
 ) -> None:
     """Command gripper to target opening width.
@@ -392,23 +394,24 @@ def set_gripper_position(
     Args:
         model: MuJoCo model
         data: MuJoCo data
+        configs: Loaded project configuration
         target_width: Desired finger separation in meters
 
     Side Effects:
-        Sets data.ctrl for gripper actuators
+        Sets only data.ctrl[actuator8]; arm actuator targets are unchanged
 
     Raises:
-        ValueError: target_width outside gripper limits
+        ValueError: target_width outside configured or compiled gripper limits
     """
 ```
 
 **Data Formats**:
-- target_width: float in meters (finger separation)
-- Control: Written to `data.ctrl` (gripper actuator indices)
+- target_width: float in meters (distance between opposing V vertex planes)
+- Control: Written to `data.ctrl[actuator8]`
 
 **Required MuJoCo State**: Valid model and data
 
-**State Mutation**: MODIFIES `data.ctrl` for gripper actuators
+**State Mutation**: MODIFIES `data.ctrl[actuator8]`
 
 **Dependencies**: MuJoCo, gripper configuration
 
@@ -426,8 +429,8 @@ def set_gripper_position(
 def get_gripper_contacts(
     model: mujoco.MjModel,
     data: mujoco.MjData,
-    tube_geom_ids: List[int]
-) -> List[ContactInfo]:
+    tube_geom_ids: tuple[int, ...] | list[int]
+) -> tuple[GripperContact, ...]:
     """Query active gripper-tube contacts.
 
     Args:
@@ -436,7 +439,9 @@ def get_gripper_contacts(
         tube_geom_ids: Geom IDs of tube collision geometries
 
     Returns:
-        List of ContactInfo with geom pairs, positions, forces
+        Immutable records for active finger-to-tube contacts, including
+        finger_name, finger_geom, tube_geom, position, distance, and
+        normal_force in newtons
 
     Required State:
         mj_step or mj_forward must have been called (contacts computed)
@@ -444,10 +449,11 @@ def get_gripper_contacts(
 ```
 
 **Data Formats**:
-- ContactInfo: {geom1, geom2, pos(3), normal(3), force(scalar)}
-- Forces: Scalars in Newtons
+- GripperContact: {finger_name, finger_geom, tube_geom, position(3), distance, normal_force}
+- Distance: MuJoCo contact distance in meters (negative means penetration)
+- Normal force: Magnitude in Newtons from MuJoCo contact wrench
 
-**Required MuJoCo State**: `data.contact` populated (after `mj_step`)
+**Required MuJoCo State**: `data.contact` populated (after `mj_step` or `mj_forward`)
 
 **State Mutation**: READ-ONLY
 
@@ -469,7 +475,7 @@ def is_grasp_stable(
     data: mujoco.MjData,
     tube_body_id: int,
     min_contacts: int = 2,
-    min_force: float = 0.5
+    min_force: float = 0.10
 ) -> bool:
     """Check if tube is stably grasped.
 

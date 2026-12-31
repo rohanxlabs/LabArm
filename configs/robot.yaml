@@ -79,13 +79,13 @@ inverse_kinematics:
 motion_demo:
   selected_tube: tube_00
   approach_clearance: 0.358 # m above configured tube grasp centre; collision-checked high approach
-  # Target pose and joint reference are derived with Mink. Lower targets intersect
-  # Panda collision geometry with the rack, so this simulation waypoint stays high.
+  # This is the Phase 3 motion-demo pose. Its reference was re-solved after correcting
+  # the TCP orientation; low-grasp clearance is evaluated separately.
   approach_waypoints:
     - tcp_height_from_tube_body_bottom: 0.417 # m, DERIVED high collision-free approach pose
-      joint_positions: [0.116496141363, 0.397196398430, -0.026874039816,
-                        -2.726129371497, -2.627217859139, 0.021129132035,
-                        1.207963934255] # rad, DERIVED with installed Mink 1.5.0 and compiled model
+      joint_positions: [-0.008770584393, -0.634977356731, -0.022807210242,
+                        -2.433631282827, -0.013886859511, 1.798756890386,
+                        0.761403128709] # rad, DERIVED after input-rack pitch change
       duration: 10.0 # s, TUNABLE initial candidate; verified against full motion acceptance run
   hold_duration: 1.0 # s, TUNABLE
   convergence_timeout: 20.0 # s, TUNABLE maximum target settling time
@@ -96,6 +96,20 @@ motion_demo:
   home_joint_tolerance: 0.01 # rad, acceptance threshold
   tube_translation_tolerance: 0.0001 # m, acceptance threshold
   tube_orientation_tolerance: 0.00174532925199433 # rad (0.1 deg), acceptance threshold
+
+grasp_approach:
+  target_quaternion_wxyz: [0.9238795325112867, 0.0, 0.0, 0.3826834323650898] # DERIVED 45 deg world-Z yaw; separate from Phase 3 target
+  path_resolution: 0.0005 # m, TUNABLE compiled-geometry sweep resolution
+  control_updates_per_waypoint: 5 # TUNABLE; 50 ms per path increment at 100 Hz
+  settle_updates: 100 # TUNABLE; 1 s at the pre-closure target
+  pickup_lift_tcp_offsets: [0.010, 0.015] # m, TUNABLE; prior 10 mm seating + 5 mm follow-through diagnostic
+  transport_clearance_above_rack_top: 0.05 # m, TUNABLE tube-bottom clearance above tallest rack
+  transport_tcp_nominal_speed: 0.005 # m/s, TUNABLE; distance/duration for minimum-jerk waypoint legs
+  final_position_tolerance: 0.001 # m, TUNABLE validation tolerance
+  final_orientation_tolerance: 0.005 # rad, TUNABLE validation tolerance
+  tracking_compensation:
+    translation_world: [0.0034, 0.0003, 0.0017] # m, DERIVED from dynamic MuJoCo approach tracking
+    rotation_target_local_quaternion_wxyz: [0.999989172, -0.002721112, -0.003774862, -0.000049453] # DERIVED inverse of measured TCP orientation error
 
 trajectory:
   # Trajectory generation parameters

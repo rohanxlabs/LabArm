@@ -1,6 +1,7 @@
 # Parametric racks. Each aperture remains open through the guide depth.
 racks:
-  input: {name: input_rack, rows: 2, columns: 4, total_holes: 8, initial_state: filled}
+  input: {name: input_rack, rows: 2, columns: 4, total_holes: 8, initial_state: filled,
+          pitch: 0.027} # m, TUNABLE input-only clearance override from compiled grasp sweep
   outputs:
     - {name: output_lavender, category: LAVENDER, rows: 1, columns: 4, total_holes: 4}
     - {name: output_light_blue, category: LIGHT_BLUE, rows: 1, columns: 4, total_holes: 4}
@@ -42,10 +43,13 @@ structure:
 clearances:
   tube_body_diameter: 0.013  # m, PROVISIONAL
   radial_clearance_inscribed: 0.0015 # m, DERIVED (16-13)/2, conservative for square aperture
-  cap_diameter: 0.0165        # m, PROVISIONAL
-  adjacent_cap_clearance: 0.0055 # m, DERIVED pitch - cap diameter
+  cap_diameter: 0.013         # m, DERIVED from the showcase tube cap simplification
+  adjacent_cap_clearance: 0.009 # m, DERIVED default/output pitch - cap diameter
   gripper_transverse_envelope: 0.0233847763108502 # m, DERIVED
   neighbor_body_surface_gap: 0.0038076118445749 # m, DERIVED pitch - envelope/2 - body radius
+  input_pitch: 0.027 # m, TUNABLE input-only pitch after grasp collision sweep
+  input_adjacent_cap_clearance: 0.014 # m, DERIVED input pitch - cap diameter
+  input_neighbor_body_surface_gap: 0.0088076118445749 # m, DERIVED input pitch - envelope/2 - body radius
 insertion_tolerance:
   lateral_error: 0.0005       # m, ASSUMED budget input
   angular_error: 0.0174532925199433 # rad (1 deg), ASSUMED budget input

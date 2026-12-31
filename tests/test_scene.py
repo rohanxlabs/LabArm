@@ -85,6 +85,17 @@ def test_eight_independent_tubes_have_one_free_joint_and_two_collision_geoms(sce
         assert model.geom_rgba[cap_geom] == pytest.approx(
             configs["tube"]["categories"][tube.category]["cap_color"]
         )
+        assert model.geom_size[cap_geom] == pytest.approx(
+            [
+                configs["tube"]["dimensions"]["cap_diameter"] / 2,
+                configs["tube"]["dimensions"]["cap_height"] / 2,
+                0.0,
+            ]
+        )
+        assert model.geom_pos[cap_geom][2] == pytest.approx(
+            configs["tube"]["dimensions"]["body_length"]
+            + configs["tube"]["dimensions"]["cap_height"] / 2
+        )
         assert model.body_mass[body_id] == pytest.approx(
             configs["tube"]["physical_properties"]["mass"]
         )
@@ -136,6 +147,23 @@ def test_rack_capacity_and_explicit_open_collision_components(scene_and_configs)
                     abs(hole_x - center[0]) < halfsize[0] - 1e-12
                     and abs(hole_y - center[1]) < halfsize[1] - 1e-12
                 ), f"rack collision box {geom_name} blocks an aperture"
+
+
+def test_input_pitch_override_leaves_output_rack_spacing_unchanged(scene_and_configs):
+    scene, configs = scene_and_configs
+    rack_config = configs["rack"]
+    input_pitch = rack_config["racks"]["input"]["pitch"]
+    output_pitch = rack_config["geometry"]["pitch"]
+    assert input_pitch == pytest.approx(0.027)
+    assert output_pitch == pytest.approx(0.022)
+    input_holes = np.asarray(scene.rack_layout.holes["input_rack"]).reshape(2, 4, 3)
+    assert np.diff(input_holes[0, :, 0]) == pytest.approx([input_pitch] * 3)
+    assert input_holes[1, 0, 1] - input_holes[0, 0, 1] == pytest.approx(input_pitch)
+    for rack_name in (
+        "output_lavender", "output_light_blue", "output_red", "output_green"
+    ):
+        output_holes = np.asarray(scene.rack_layout.holes[rack_name])
+        assert np.diff(output_holes[:, 0]) == pytest.approx([output_pitch] * 3)
 
 
 def test_initial_tubes_are_seated_without_interpenetration_and_reset_is_repeatable(scene_and_configs):

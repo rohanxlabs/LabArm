@@ -23,6 +23,72 @@ class SceneBundle:
     panda_xml: Path
 
 
+def _configure_compiled_gripper(
+    model: mujoco.MjModel,
+    configs: dict[str, dict[str, Any]],
+) -> None:
+    """Apply the validated tendon stiffness and native finger collision policy."""
+    actuator_id = mujoco.mj_name2id(
+        model, mujoco.mjtObj.mjOBJ_ACTUATOR, "actuator8"
+    )
+    if actuator_id < 0:
+        raise ValueError("compiled Panda model is missing gripper actuator8")
+    if int(model.actuator_trntype[actuator_id]) != int(mujoco.mjtTrn.mjTRN_TENDON):
+        raise ValueError("Panda actuator8 must remain tendon-driven")
+    if list(model.actuator_ctrlrange[actuator_id]) != [0.0, 255.0]:
+        raise ValueError("Panda actuator8 control range must remain [0, 255]")
+    if list(model.actuator_forcerange[actuator_id]) != [-100.0, 100.0]:
+        raise ValueError("Panda actuator8 force range must remain [-100, 100] N")
+    if abs(float(model.actuator_biasprm[actuator_id, 2]) + 10.0) > 1e-9:
+        raise ValueError("Panda actuator8 damping must remain 10 N*s/m")
+
+    stiffness = float(configs["gripper"]["actuation"]["position_stiffness"])
+    if not math.isfinite(stiffness) or stiffness <= 0.0:
+        raise ValueError("gripper position_stiffness must be finite and positive")
+    model.actuator_biasprm[actuator_id, 1] = -stiffness
+
+    selected: dict[str, list[int]] = {"left_finger": [], "right_finger": []}
+    for geom_id in range(model.ngeom):
+        if int(model.geom_type[geom_id]) != int(mujoco.mjtGeom.mjGEOM_MESH):
+            continue
+        body_id = int(model.geom_bodyid[geom_id])
+        body_name = mujoco.mj_id2name(model, mujoco.mjtObj.mjOBJ_BODY, body_id)
+        mesh_id = int(model.geom_dataid[geom_id])
+        mesh_name = mujoco.mj_id2name(model, mujoco.mjtObj.mjOBJ_MESH, mesh_id)
+        if (
+            body_name in selected
+            and mesh_name == "finger_0"
+            and (
+                model.geom_contype[geom_id] != 0
+                or model.geom_conaffinity[geom_id] != 0
+            )
+        ):
+            selected[body_name].append(geom_id)
+
+    if any(len(geom_ids) != 1 for geom_ids in selected.values()):
+        raise ValueError(
+            "expected exactly one native finger_0 mesh on each Panda finger; "
+            f"found { {name: len(ids) for name, ids in selected.items()} }"
+        )
+    for geom_ids in selected.values():
+        geom_id = geom_ids[0]
+        model.geom_contype[geom_id] = 0
+        model.geom_conaffinity[geom_id] = 0
+
+    v_faces = [
+        geom_id
+        for geom_id in range(model.ngeom)
+        if (mujoco.mj_id2name(model, mujoco.mjtObj.mjOBJ_GEOM, geom_id) or "")
+        .startswith(("left_finger_v_contact_", "right_finger_v_contact_"))
+    ]
+    if len(v_faces) != 4 or any(
+        model.geom_contype[geom_id] == 0
+        or model.geom_conaffinity[geom_id] == 0
+        for geom_id in v_faces
+    ):
+        raise ValueError("all four custom V-face collision geoms must remain active")
+
+
 def _add_v_groove_to_panda(
     spec: mujoco.MjSpec,
     configs: dict[str, dict[str, Any]],
@@ -52,6 +118,7 @@ def _add_v_groove_to_panda(
     pad_center_z = float(stock_pad.pos[2])
     tcp_z = float(left_finger.pos[2]) + pad_center_z
     configured_tcp = configs["layout"]["frames"]["tcp_P"]["translation"]
+    configured_tcp_quaternion = configs["layout"]["frames"]["tcp_P"]["quaternion_wxyz"]
     if abs(float(configured_tcp[2]) - tcp_z) > 1e-6:
         raise ValueError(
             f"configured TCP z={configured_tcp[2]} does not match Panda pad centre z={tcp_z}"
@@ -77,7 +144,7 @@ def _add_v_groove_to_panda(
         mesh_names[side] = mesh_name
     hand = spec.body("hand")
     site_name = configs["robot"]["robot"]["end_effector_site"]
-    hand.add_site(name=site_name, pos=configured_tcp, quat=[1.0, 0.0, 0.0, 0.0])
+    hand.add_site(name=site_name, pos=configured_tcp, quat=configured_tcp_quaternion)
 
     for finger_name, side in (("left_finger", "left"), ("right_finger", "right")):
         finger = spec.body(finger_name)
@@ -145,4 +212,6 @@ def build_scene(
         "implicitfast": mujoco.mjtIntegrator.mjINT_IMPLICITFAST,
     }
     spec.option.integrator = integrators[simulation["integrator"].lower()]
-    return SceneBundle(spec.compile(), placements, rack_layout, Path(panda_xml))
+    model = spec.compile()
+    _configure_compiled_gripper(model, configs)
+    return SceneBundle(model, placements, rack_layout, Path(panda_xml))
