@@ -16,7 +16,6 @@ The project follows a strict phase-gate process (P0-P9). Each phase has measurab
 
 Do not implement features from future phases until the current phase is complete and approved.
 
-Current phase status is tracked in `docs/progress.md`.
 
 ### 2. Plan Before Implementation
 
@@ -155,16 +154,6 @@ Test results must be reproducible by others following the documented setup proce
 
 ### 10. Progress Tracking
 
-**Update `docs/progress.md` after every completed phase.**
-
-When a phase completes:
-1. Verify all completion criteria are satisfied
-2. Update `docs/progress.md` with completion date and summary
-3. Document any deviations from the original plan
-4. Note lessons learned and recommendations for next phase
-5. Obtain approval before starting the next phase
-
-Progress updates must be honest and accurate. Partial completion is documented as such.
 
 ### 11. Scope Discipline
 
@@ -227,7 +216,7 @@ All configuration files use YAML format with:
 - SI units for physical quantities (meters, kilograms, seconds, radians)
 - Provenance tags (VERIFIED/ASSUMED/TUNABLE/DERIVED)
 - Sensible default values
-- Schema validation through pydantic models
+- Schema validation for configuration values
 
 ### Documentation Standards
 
@@ -393,7 +382,7 @@ Quick validation of environment setup:
 
 ### Starting a New Phase
 
-1. Read `docs/phases.md` for phase objectives and deliverables
+1. Read `docs/spec.md` and the relevant design documents for phase objectives
 2. Review relevant design documents in `docs/design/`
 3. Check interface specifications in `docs/interfaces.md`
 4. Present implementation plan
@@ -403,8 +392,6 @@ Quick validation of environment setup:
 8. Run tests continuously
 9. Update documentation
 10. Verify completion criteria
-11. Update `docs/progress.md`
-12. Request phase review
 
 ### During Implementation
 
@@ -489,7 +476,6 @@ Reviews may result in:
 - **Mink Documentation**: https://github.com/kevinzakka/mink
 - **Franka Panda**: MuJoCo Menagerie repository
 - **Project Specification**: `docs/spec.md`
-- **Phase Roadmap**: `docs/phases.md`
 - **Interface Contracts**: `docs/interfaces.md`
 
 ---

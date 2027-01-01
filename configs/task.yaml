@@ -1,5 +1,5 @@
 # LabArm Task Configuration
-# Sorting task parameters and state machine settings
+# PLANNED, NOT IMPLEMENTED: Sorting task parameters and state machine settings
 
 task:
   # Task name

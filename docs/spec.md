@@ -4,6 +4,8 @@
 **Date:** December 30, 2026  
 **Status:** Phase 1 accepted provisional simulation baseline; physical validation pending
 
+**Documentation status:** This specification contains planned scope and interface material. Items not present in `src/tubesim/` or `tests/` are marked **Planned, not implemented** where applicable.
+
 ## 1. Project Objective
 
 Develop a complete physics-based healthcare laboratory sample-handling and sorting simulation using MuJoCo. The simulation will use a Franka Panda robotic manipulator equipped with a custom parallel-jaw gripper featuring V-groove fingertips to handle capped blood collection tubes, pick them from a mixed input rack, identify their categories using simulator-provided ground truth, and place them into appropriate destination racks.
@@ -48,7 +50,6 @@ Develop a complete physics-based healthcare laboratory sample-handling and sorti
 | quadprog | ≥0.1.12 | QP solver backend (fallback) |
 | NumPy | 1.26.4 | Numerical operations (locked) |
 | SciPy | 1.17.1 | Spatial transformations (locked) |
-| Pydantic | ≥2.0, <3.0 | Configuration validation |
 | PyYAML | ≥6.0.1 | Configuration file parsing |
 | Pytest | ≥8.0.0 | Testing framework |
 
@@ -531,7 +532,7 @@ tubesim/
 
 **Loading**: Centralized through `tubesim.config` module
 
-**Validation**: Pydantic models for type checking and constraints
+**Validation**: **Planned, not implemented**. Configuration is currently loaded as YAML mappings without Pydantic schema models.
 
 **Hot-Reloading**: Not supported (reload requires scene rebuild)
 

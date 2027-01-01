@@ -19,7 +19,7 @@ Configuration → Model Construction → Simulation Runtime
 ## 2. Architecture Layers
 
 ### Layer 1: Infrastructure
-- **Configuration System**: YAML → Pydantic models
+- **Configuration System**: YAML → Python dictionaries
 - **Model Builder**: Programmatic MuJoCo scene construction
 - **Simulation Runtime**: Physics stepping, control injection
 

@@ -36,7 +36,6 @@ The simulation handles capped BD Vacutainer 13×75mm blood collection tubes as i
 - **quadprog**: QP solver backend (fallback)
 - **NumPy**: 1.26.4 (locked for reproducibility)
 - **SciPy**: 1.17.1 (locked for reproducibility)
-- **Pydantic**: 2.x (configuration validation)
 - **PyYAML**: Configuration management
 - **Pytest**: Testing framework
 
@@ -82,30 +81,11 @@ LabArm/
 └── outputs/          # Simulation logs, videos, metrics (generated at runtime)
 ```
 
-## Development Phases
-
-LabArm follows a structured 10-phase development roadmap:
-
-- **P0**: Project foundation and specification ✅ (current)
-- **P1**: Mechanical design (gripper, tubes, racks)
-- **P2**: MuJoCo scene construction and physics validation
-- **P3**: Robot kinematics and trajectory planning
-- **P4**: Physical gripper operation and grasp validation
-- **P5**: Tube insertion and placement verification
-- **P6**: Automated multi-tube sorting with state machine
-- **P7**: Randomized benchmark and performance evaluation
-- **P8**: Camera-based perception
-- **P9**: Documentation, demonstration, and release
-
-See `docs/phases.md` for complete roadmap details.
-
 ## Documentation
 
 - **[Technical Specification](docs/spec.md)**: Authoritative project specification
-- **[Development Phases](docs/phases.md)**: Complete implementation roadmap
 - **[Software Interfaces](docs/interfaces.md)**: Component contracts and APIs
 - **[Design Documents](docs/design/)**: Detailed subsystem designs
-- **[Progress Tracking](docs/progress.md)**: Phase completion status
 - **[Unresolved Issues](docs/UNRESOLVED_ISSUES.md)**: Provisional values and future-phase validation work
 - **[Limitations](docs/limitations.md)**: Known simplifications and future work
 
@@ -118,9 +98,9 @@ All simulation parameters are defined in YAML configuration files under `configs
 - `gripper.yaml` — Custom fingertip geometry and actuation
 - `tube.yaml` — BD Vacutainer dimensions and physical properties
 - `rack.yaml` — Hole dimensions and spacing
-- `task.yaml` — Sorting task parameters
+- `task.yaml` — **Planned, not implemented**: Sorting task parameters
 - `layout.yaml` — Environment layout and positions
-- `benchmark.yaml` — Evaluation metrics and episode settings
+- `benchmark.yaml` — **Planned, not implemented**: Evaluation metrics and episode settings
 
 ## Tested Environment
 
@@ -133,7 +113,6 @@ All simulation parameters are defined in YAML configuration files under `configs
 - **quadprog**: 0.1.14
 - **NumPy**: 1.26.4 (exact pin)
 - **SciPy**: 1.17.1 (exact pin)
-- **Pydantic**: 2.14.4 (locked)
 - **PyYAML**: 6.0.5
 - **Pytest**: 9.2.0 (development extra)
 
@@ -143,25 +122,22 @@ Linux and macOS compatibility has not been verified.
 
 ## Usage
 
-*Implementation pending — usage examples will be added in Phase 2+*
-
-Basic workflow (planned):
 ```bash
-# Run single sorting episode
-python scripts/run_episode.py --config configs/task.yaml
+# Run the headless sorting command
+python -m tubesim --sort --headless
 
-# Run benchmark suite
-python scripts/run_benchmark.py --episodes 100
+# Run one deterministic seeded sort
+python -m tubesim --sort --headless --seed 1
 
-# Visualize results
-python scripts/render_results.py --log outputs/logs/episode_001.json
+# Run the benchmark implementation
+python -m tubesim --benchmark 100
 ```
 
 ## Testing
 
 ```bash
 # Run all tests (after `uv sync --locked --extra dev`)
-pytest
+uv run pytest
 
 # Run specific test module
 pytest tests/test_kinematics.py
@@ -171,8 +147,6 @@ pytest -v
 ```
 
 ## Contributing
-
-This is a research project. Development follows strict phase-gate criteria defined in `docs/phases.md`.
 
 See `AGENTS.md` for development rules and coding standards.
 
@@ -202,4 +176,4 @@ LabArm: Physics-based Healthcare Laboratory Sample-Handling Simulation
 
 ---
 
-**Current Status**: Phase 1 accepted as the provisional simulation baseline; Phase 2 is next
+**Current Status**: The scene, robot control, gripper, trajectory, sorting, and benchmark modules are implemented in the source tree. Camera perception and a formal task state machine are planned, not implemented.

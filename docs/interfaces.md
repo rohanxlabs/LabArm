@@ -50,7 +50,7 @@ def get_simulation_config() -> SimulationConfig:
     """Load and validate simulation configuration.
 
     Returns:
-        Pydantic model with validated simulation parameters
+        Python dictionary loaded from YAML
 
     Raises:
         ValidationError: Configuration invalid or missing required fields
@@ -59,7 +59,7 @@ def get_simulation_config() -> SimulationConfig:
 
 **Data Formats**:
 - Input: YAML files with inline documentation
-- Output: Pydantic models with validated types
+- Output: Python dictionaries with documented keys
 - Units: SI (meters, kilograms, seconds, radians)
 
 **State Mutation**: READ-ONLY (caches loaded configs)
@@ -107,7 +107,7 @@ def build_scene(
 ```
 
 **Data Formats**:
-- Input: Pydantic configuration objects
+- Input: Python configuration dictionaries
 - Output: `mujoco.MjModel` compiled model
 - Intermediate: `mujoco.MjSpec` for programmatic construction
 
